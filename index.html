@@ -1333,9 +1333,9 @@ async function readExif(file) {
 function roughEdge(g, x, y, w, h, base, seed) {
   // the ragged black edge of a film carrier: a jagged inner outline, filled black against the photo border
   let r = seed >>> 0 || 1; const rnd = () => ((r = (r * 1664525 + 1013904223) >>> 0) / 4294967296);
-  const step = Math.max(2, base * .55), pts = [];
+  const step = Math.max(2, base * .35), pts = [];
   let off = base;
-  const walk = () => { off += (rnd() - .5) * base * .7; off = clamp(off, base * .5, base * 1.5); return off + (rnd() < .03 ? rnd() * base * .8 : 0); };
+  const walk = () => { off += (rnd() - .5) * base * .22; off = clamp(off, base * .6, base * 1.4); return off + (rnd() - .5) * base * .25; };
   for (let i = 0; i <= w; i += step) pts.push([x + i, y + walk()]);
   for (let i = 0; i <= h; i += step) pts.push([x + w - walk(), y + i]);
   for (let i = w; i >= 0; i -= step) pts.push([x + i, y + h - walk()]);
