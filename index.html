@@ -2387,8 +2387,19 @@ $('#altCard').onclick = async e => {
 // ---------- save to Photos (iOS: share sheet → Save Image) ----------
 let ssItem = null, qsItem = null, qsT = 0;
 const photoFile = it => new File([it.enh || it.orig], `Lumen-${it.id}.jpg`, {type: 'image/jpeg'});
+// Android app: save straight into the Gallery (Pictures/Lumen)
+async function androidSave(blob, name) {
+  const b64 = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(String(fr.result).split(',')[1]); fr.readAsDataURL(blob); });
+  const ok = window.LumenAndroid.saveFile(b64, name, blob.type || 'image/jpeg');
+  toast(ok ? 'Saved to Gallery' : 'Couldn’t save'); haptic();
+}
+window.lumenBack = () => {
+  for (const id of ['saveSheet', 'review', 'gallery', 'settings']) { const el = document.getElementById(id); if (el && !el.hidden) { (id === 'review' ? $('#revClose') : id === 'gallery' ? $('#galClose') : null)?.click(); el.hidden = true; return true; } }
+  return false;
+};
 async function sharePhoto(it, sheetOnFail) {
   if (!it) return;
+  if (window.LumenAndroid) { $('#saveSheet').hidden = true; return androidSave(it.enh || it.orig, `Lumen-${it.id}.jpg`); }
   const f = photoFile(it);
   try { if (navigator.canShare?.({files: [f]})) { await navigator.share({files: [f]}); $('#saveSheet').hidden = true; return; } } catch (e) { if (e.name === 'AbortError') return; }
   if (sheetOnFail && $('#saveSheet').hidden) openSaveSheet(it);
@@ -2406,6 +2417,7 @@ async function saveCur() {
   const blob = cur.enh || cur.orig, vid = cur.type === 'video';
   const ext = vid ? (blob.type.includes('mp4') ? 'mp4' : 'webm') : 'jpg';
   const f = new File([blob], `Lumen-${cur.id}.${ext}`, {type: blob.type || (vid ? 'video/mp4' : 'image/jpeg')});
+  if (window.LumenAndroid) return androidSave(blob, f.name);
   if (vid) { try { if (navigator.canShare?.({files: [f]})) { await navigator.share({files: [f]}); return; } } catch (e) { if (e.name === 'AbortError') return; } toast('Press and hold the video to save it', 3500); return; }
   // iPhone only opens the save menu straight from a tap: if we had to render first, ask for one more tap
   if (wasDirty) openSaveSheet(cur); else sharePhoto(cur, true);
