@@ -1163,43 +1163,67 @@ function proLook(meta) {
 }
 const proName = L => [styleName(L.style === 'auto' ? autoNow() : L.style), L.fx?.type !== 'none' ? (FX.find(f => f[0] === L.fx.type) || ['', ''])[1] : ''].filter(Boolean).join(' + ');
 function toggleHunt() {
-  HUNT.last = null; HUNT.on = !HUNT.on; HUNT.st = HUNT.on ? 'hunt' : 'off'; HUNT.tgtAt = 0; HUNT.okSince = 0; D.prog = 0; HUNT.shots = 0;
+  HUNT.sq = null; HUNT.tgtName = ''; HUNT.last = null; HUNT.on = !HUNT.on; HUNT.st = HUNT.on ? 'hunt' : 'off'; HUNT.tgtAt = 0; HUNT.okSince = 0; D.prog = 0; HUNT.shots = 0;
   if (!HUNT.on && FR.st !== 'idle') frReset();
   $('#shutter').classList.toggle('hunt', HUNT.on); haptic(); lastHud = '';
   huntMsg(HUNT.on ? 'Looking for the best shot…' : '');
 }
 function huntMsg(m) { if (m !== HUNT.msg) { HUNT.msg = m; lastHud = ''; } }
-function proBox(t) {
-  const {W, H} = coverDims(), P = mapper(), asp = W / H, bx = t.box, [x0, y0] = P(bx.x, bx.y), [x1, y1] = P(bx.x + bx.w, bx.y + bx.h);
-  const fill = SPOT.cur?.rec?.fill || (A.faces.length ? .5 : .55);
-  const bh = clamp(Math.max(y1 - y0, (x1 - x0) / asp * .85) / fill, 80, H), bw = bh * asp, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-  return {x: cx - bw / 2, y: cy - bh / 2, w: bw, h: bh};
+// Auto Shot targets only things it's sure of: faces, or a confirmed, named object
+function huntTarget() {
+  if (A.faces.length) return {box: A.primary.box, name: A.faces.length > 1 ? `${A.faces.length} people` : 'Portrait', fill: A.faces.length > 1 ? .55 : .5};
+  const sp = SPOT.cur; if (sp && !sp.sal && sp.conf >= .6) return {box: sp.box, name: sp.label, fill: sp.rec?.fill || .55};
+  return null;
 }
+// the locked square sits in the clear part of the viewfinder
+function lockCentre() { const {W, H} = coverDims(); return {cx: W / 2, cy: (70 + (H - 240)) / 2, max: Math.min(W - 24, H - 240 - 70 - 20)}; }
+function screenRect(b) { const P = mapper(), [x0, y0] = P(b.x, b.y), [x1, y1] = P(b.x + b.w, b.y + b.h); return {x0, y0, x1, y1, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0}; }
+// square on screen → rectangle inside the captured frame (so the photo is cut to exactly what you aimed at)
+function screenToShot(x, y) { const f = unmap(x, y); if (caps.zoom || zoom <= 1.001) return f; const x0 = .5 + pan.x - .5 / zoom, y0 = .5 + pan.y - .5 / zoom; return {x: (f.x - x0) * zoom, y: (f.y - y0) * zoom}; }
 function huntTick(now) {
   if (!HUNT.on || mode !== 'pro' || rec) return;
-  const t = A.faces.length ? A.primary : SPOT.cur ? {box: SPOT.cur.box, label: SPOT.cur.sal ? 'subject' : SPOT.cur.label} : null;
-  const name = A.faces.length ? (A.faces.length > 1 ? `${A.faces.length} people` : 'Face') : t?.label || '';
+  const t = huntTarget(), st = A.stats;
   if (HUNT.st === 'hunt') {
-    D.prog = 0;
-    const L = HUNT.last, same = t && L && name === L.name && Math.hypot(t.box.x + t.box.w / 2 - L.x, t.box.y + t.box.h / 2 - L.y) < .15 && now - L.at < 8000;
-    if (same) { HUNT.tgtAt = 0; huntMsg(`Got ${name} · point at something new`); return; }
-    if (t) { if (!HUNT.tgtAt) HUNT.tgtAt = now; huntMsg(`Locking on ${name}…`); if (now - HUNT.tgtAt > 700) { FR.st = 'size'; FR.box = proBox(t); frLock(); HUNT.st = 'frame'; HUNT.t = now; huntMsg(`Framing ${name}…`); } }
-    else { HUNT.tgtAt = 0; huntMsg('Looking for the best shot…'); }
-  } else if (HUNT.st === 'frame') {
-    if (now - HUNT.t > 950) { HUNT.st = 'steady'; HUNT.t = now; HUNT.okSince = 0; }
-  } else if (HUNT.st === 'steady') {
-    if (!t) { if (!HUNT.lostAt) HUNT.lostAt = now; else if (now - HUNT.lostAt > 1500) { frReset(true); HUNT.st = 'hunt'; HUNT.tgtAt = 0; HUNT.lostAt = 0; } return; }
+    D.prog = 0; HUNT.sq = null;
+    const L = HUNT.last, same = t && L && t.name === L.name && Math.hypot(t.box.x + t.box.w / 2 - L.x, t.box.y + t.box.h / 2 - L.y) < .15 && now - L.at < 8000;
+    if (same) { HUNT.tgtAt = 0; huntMsg(`Got it · point at something new`); return; }
+    if (!t || st.mean < .06) { HUNT.tgtAt = 0; HUNT.tgtName = ''; huntMsg(st.mean < .06 ? 'Too dark to shoot' : 'Looking for a subject…'); return; }
+    if (HUNT.tgtName !== t.name) { HUNT.tgtName = t.name; HUNT.tgtAt = now; }
+    huntMsg(`Locking on ${t.name}…`);
+    if (now - HUNT.tgtAt < 900) return;
+    // size the square for a pro framing; use the telephoto lens if the subject is small and far
+    const r = screenRect(t.box), lc = lockCentre(), want = Math.max(r.w, r.h) / t.fill;
+    const optical = lenses.some(l => l.kind === 'tele') && curLens() !== 'tele' && curFactor() * lc.max / want >= TELE * .95 && now - lastLensSwitch > 3000;
+    if (optical) { huntMsg(`${t.name} is far · switching to ${TELE}×`); selectLens('tele').then(() => setZoom(1)); HUNT.tgtAt = now; return; }
+    HUNT.sq = {cx: lc.cx, cy: lc.cy, s: clamp(want, 110, lc.max)}; HUNT.st = 'aim'; HUNT.t = now; HUNT.okSince = 0; HUNT.lostAt = 0;
+    if (S.haptic && navigator.vibrate) navigator.vibrate([6, 40, 10]);
+  } else if (HUNT.st === 'aim') {
+    if (!t || t.name !== HUNT.tgtName) {
+      if (!HUNT.lostAt) HUNT.lostAt = now; else if (now - HUNT.lostAt > 1500) { HUNT.st = 'hunt'; HUNT.tgtAt = 0; HUNT.sq = null; D.prog = 0; }
+      huntMsg(`Find the ${HUNT.tgtName.toLowerCase()} again`); return;
+    }
     HUNT.lostAt = 0;
-    const {W} = coverDims(), P = mapper(), [sx] = P(t.box.x + t.box.w / 2, t.box.y + t.box.h / 2);
-    const centred = Math.abs(sx - W / 2) < W * .07, level = !M.ok || M.flat || Math.abs(M.roll) < 2.5, eyes = A.faces.every(f => !f.closed);
-    const ok = steady() && centred && level && eyes;
-    const why = !level ? 'Level the phone' : !steady() ? 'Hold steady' : !eyes ? 'Waiting for open eyes' : !centred ? 'Centring…' : 'Hold still…';
-    if (ok) { if (!HUNT.okSince) HUNT.okSince = now; } else HUNT.okSince = 0;
-    D.prog = HUNT.okSince ? Math.min(1, (now - HUNT.okSince) / 1000) : 0;
-    huntMsg(`${name} · ${why}`);
-    if (D.prog >= 1 || now - HUNT.t > 7000) { HUNT.st = 'cool'; HUNT.t = now; D.prog = 0; huntMsg('Captured · editing…'); HUNT.shots++; HUNT.last = {name, x: t.box.x + t.box.w / 2, y: t.box.y + t.box.h / 2, at: now}; shoot(true); }
+    const r = screenRect(t.box), q = HUNT.sq, lc = lockCentre();
+    // the square breathes to the subject's size, but stays locked in place
+    const want = clamp(Math.max(r.w, r.h) / t.fill, 110, lc.max); q.s += (want - q.s) * .15;
+    const dx = r.cx - q.cx, dy = r.cy - q.cy, tol = q.s * .1, half = q.s / 2 * 1.06;
+    const inside = Math.abs(dx) < tol && Math.abs(dy) < tol && r.x0 > q.cx - half && r.x1 < q.cx + half && r.y0 > q.cy - half && r.y1 < q.cy + half;
+    const level = !M.ok || M.flat || Math.abs(M.roll) < 2.5, eyes = A.faces.every(f => !f.closed), still = steady();
+    q.inside = inside;
+    const dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+    const why = !inside ? (Math.max(r.w, r.h) > q.s * 1.02 ? 'Step back a little' : `Move ${dir}`) : !level ? 'Level the phone' : !still ? 'Hold steady' : !eyes ? 'Waiting for open eyes' : 'Hold still…';
+    const ok = inside && level && eyes && still;
+    if (ok) { if (!HUNT.okSince) { HUNT.okSince = now; haptic(); } } else HUNT.okSince = 0;
+    D.prog = HUNT.okSince ? Math.min(1, (now - HUNT.okSince) / 900) : 0;
+    huntMsg(why);
+    if (D.prog >= 1) {
+      const h2 = q.s / 2, a = screenToShot(q.cx - h2, q.cy - h2), b = screenToShot(q.cx + h2, q.cy + h2);
+      HUNT.crop = {x: clamp(a.x, 0, 1), y: clamp(a.y, 0, 1), w: clamp(b.x, 0, 1) - clamp(a.x, 0, 1), h: clamp(b.y, 0, 1) - clamp(a.y, 0, 1)};
+      HUNT.st = 'cool'; HUNT.t = now; D.prog = 0; huntMsg('Captured'); HUNT.shots++;
+      HUNT.last = {name: t.name, x: t.box.x + t.box.w / 2, y: t.box.y + t.box.h / 2, at: now}; shoot(true);
+    }
   } else if (HUNT.st === 'cool') {
-    if (!capturing && now - HUNT.t > 2400) { frReset(true); HUNT.st = 'hunt'; HUNT.tgtAt = 0; huntMsg('Looking for the next shot…'); }
+    if (!capturing && now - HUNT.t > 1800) { HUNT.st = 'hunt'; HUNT.tgtAt = 0; HUNT.sq = null; HUNT.tgtName = ''; }
   }
 }
 
@@ -1233,8 +1257,9 @@ function renderHUD(g) {
   const key = [text, icon, sc.t, sc.tags, sc.trk, sug?.lens, AP.on, idea?.[0], ck, !!rec, sp?.label, sp?.cat, sp ? Math.round(sp.conf * 20) : '', pfz, S.style, sp && now1 - SPOT.lockAt > 5000, FR.st, HUNT.on].join('|');
   if (key !== lastHud) {
     lastHud = key;
-    $('#scene').hidden = !A.stats || rec; $('#sceneT').textContent = sc.t; $('#sceneTags').innerHTML = sc.tags; $('#scene').classList.toggle('trk', sc.trk);
-    const showSpot = !!sp && !sp.sal && S.spot && !rec && FR.st === 'idle' && !HUNT.on;
+    const quiet = HUNT.on && mode === 'pro';
+    $('#scene').hidden = !A.stats || rec || quiet; $('#sceneT').textContent = sc.t; $('#sceneTags').innerHTML = sc.tags; $('#scene').classList.toggle('trk', sc.trk);
+    const showSpot = !!sp && !sp.sal && S.spot && !rec && FR.st === 'idle' && !HUNT.on && mode !== 'pro';
     $('#spot').hidden = !showSpot;
     if (showSpot) {
       $('#spot').classList.toggle('mini', now1 - SPOT.lockAt > 5000);
@@ -1374,10 +1399,10 @@ function draw() {
     for (const f of [1 / 3, 2 / 3]) { og.moveTo(W * f, 0); og.lineTo(W * f, H); og.moveTo(0, H * f); og.lineTo(W, H * f); }
     og.stroke();
   }
-  const now = performance.now();
+  const now = performance.now(), quiet = HUNT.on && mode === 'pro';
   og.save(); og.shadowColor = 'rgba(0,0,0,.5)'; og.shadowBlur = 5;
   // subject tracking: corner brackets that follow faces, people, pets, food
-  if (S.boxes) {
+  if (S.boxes && !quiet) {
     const items = A.faces.length ? A.faces.map((f, i) => ({k: 'f' + i, b: f.box, warn: f.closed, l: f.closed ? 'EYES CLOSED' : A.faces.length === 1 ? 'FACE' : ''}))
       : S.spot ? [] : A.objs.filter(o => o.kind === 'person' || PETS.has(o.kind) || FOOD.has(o.kind)).slice(0, 3).map((o, i) => ({k: 'o' + i, b: o.box, l: o.kind.toUpperCase()}));
     const seen = new Set(items.map(x => x.k)); seen.add('spot'); for (const k of [...smooth.keys()]) if (!seen.has(k)) smooth.delete(k);
@@ -1393,8 +1418,24 @@ function draw() {
       }
     }
   }
+  if (quiet && HUNT.st !== 'aim') { // scanning: small rotating arc in the middle
+    const lc = lockCentre(), a0 = now / 500; og.strokeStyle = 'rgba(255,255,255,.85)'; og.lineWidth = 1.6; og.lineCap = 'round';
+    og.beginPath(); og.arc(lc.cx, lc.cy, 16, a0, a0 + 1.6); og.stroke(); og.beginPath(); og.arc(lc.cx, lc.cy, 16, a0 + Math.PI, a0 + Math.PI + 1.6); og.stroke();
+  }
+  if (quiet && HUNT.st === 'aim' && HUNT.sq) { // the locked square: corners only, subject dot, arrows toward it
+    const q = HUNT.sq, h2 = q.s / 2, x0 = q.cx - h2, y0 = q.cy - h2, x1 = q.cx + h2, y1 = q.cy + h2, L = q.s * .13, Y = '#FFD60A';
+    og.strokeStyle = q.inside ? Y : 'rgba(255,255,255,.92)'; og.lineWidth = q.inside ? 2.6 : 2; og.lineCap = 'round'; og.lineJoin = 'round'; og.beginPath();
+    og.moveTo(x0, y0 + L); og.lineTo(x0, y0); og.lineTo(x0 + L, y0); og.moveTo(x1 - L, y0); og.lineTo(x1, y0); og.lineTo(x1, y0 + L);
+    og.moveTo(x1, y1 - L); og.lineTo(x1, y1); og.lineTo(x1 - L, y1); og.moveTo(x0 + L, y1); og.lineTo(x0, y1); og.lineTo(x0, y1 - L); og.stroke();
+    og.font = '700 10px -apple-system,system-ui'; og.fillStyle = q.inside ? Y : '#fff'; og.fillText(HUNT.tgtName.toUpperCase(), x0, y0 - 8);
+    const t = huntTarget();
+    if (t) { const r = screenRect(t.box), d = Math.hypot(q.cx - r.cx, q.cy - r.cy);
+      if (!q.inside && d > 26) { const ux = (q.cx - r.cx) / d, uy = (q.cy - r.cy) / d, ph = (now / 800) % 1; og.strokeStyle = '#fff'; og.lineWidth = 2;
+        for (let i = 0; i < 3; i++) { const tt = (i + ph) / 3, px = r.cx + ux * (d - 14) * tt, py = r.cy + uy * (d - 14) * tt; og.globalAlpha = Math.sin(Math.PI * tt); og.beginPath(); og.moveTo(px - ux * 7 - uy * 7, py - uy * 7 + ux * 7); og.lineTo(px, py); og.lineTo(px - ux * 7 + uy * 7, py - uy * 7 - ux * 7); og.stroke(); } og.globalAlpha = 1; }
+      og.fillStyle = q.inside ? Y : '#fff'; og.beginPath(); og.arc(r.cx, r.cy, 4, 0, 7); og.fill(); }
+  }
   // spotter: lock-on brackets that snap in, the name typing out, faint marks on everything else it sees, and the pro frame
-  if (S.spot && !rec) {
+  if (S.spot && !rec && !quiet) {
     const sp = SPOT.cur, ease = t => 1 - (1 - t) ** 3;
     og.font = '700 9.5px -apple-system,system-ui';
     for (const o of FR.st === 'idle' ? SPOT.cands : []) {
@@ -1556,10 +1597,11 @@ async function shoot(auto) {
     if (night) { A.night = true; lastHud = ''; renderHUD(null); frames = [await nightStack()]; meta.night = true; }
     else if (burst) { frames = []; const n = A.faces.length >= 3 || mode === 'group' ? 6 : 5; for (let i = 0; i < n; i++) { frames.push(grab()); await sleep(mode === 'action' ? 60 : 110); } }
     else frames = [grab()];
-    const ranked = frames.map(c => ({c, s: scorePhoto(c, meta, true)})).sort((a, b) => b.s.overall - a.s.overall);
+    const cut = auto === true && HUNT.crop && HUNT.crop.w > .05 ? HUNT.crop : null;
+    const ranked = frames.map(c => ({c, s: scorePhoto(cut ? cropTo(c, cut) : c, meta, true)})).sort((a, b) => b.s.overall - a.s.overall);
     const best = ranked[0];
     const blob = await toBlob(best.c);
-    const item = {id: Date.now().toString(36), date: Date.now(), type: 'photo', orig: blob, meta, score: best.s, look: meta.auto ? proLook(meta) : {...defaultLook(), adj: evSoft ? {exposure: clamp(evSoft * .55, -1, 1)} : {}}, alts: ranked.length > 1 ? await Promise.all(ranked.slice(1, 4).map(async r => ({b: await toBlob(r.c, .85), s: r.s.overall}))) : []};
+    const item = {id: Date.now().toString(36), date: Date.now(), type: 'photo', orig: blob, meta, score: best.s, look: meta.auto ? {...proLook(meta), cropRect: HUNT.crop || null} : {...defaultLook(), adj: evSoft ? {exposure: clamp(evSoft * .55, -1, 1)} : {}}, alts: ranked.length > 1 ? await Promise.all(ranked.slice(1, 4).map(async r => ({b: await toBlob(r.c, .85), s: r.s.overall}))) : []};
     if (S.autoEnh || meta.auto) item.enh = await toBlob(fullRender(best.c, item.look, metaOf(item), best.s.overall));
     await dbPut(item);
     const scv = Math.round(best.s.overall * 100);
@@ -1757,6 +1799,8 @@ function blurCopy(src, f) {
 }
 
 function renderLook(src, look, meta) {
+  const cr = look.cropRect;
+  if (cr && cr.w > .05 && cr.h > .05) { src = cropTo(src, cr); const sb = meta.subject; meta = {...meta, roll: 0, subject: sb ? {x: (sb.x - cr.x) / cr.w, y: (sb.y - cr.y) / cr.h, w: sb.w / cr.w, h: sb.h / cr.h} : null}; }
   const out = renderTone(src, look, meta);
   return look.fx && look.fx.type && look.fx.type !== 'none' ? applyFx(out, look.fx, meta) : out;
 }
@@ -2107,6 +2151,7 @@ function lookOf(it) {
   if (it.opts) { L.k = it.opts.k ?? 100; L.straighten = it.opts.str ?? true; L.crop = !!it.opts.crop; if (it.opts.enh === false) L.style = 'minimal'; }
   return L;
 }
+function cropTo(c, r) { const o = mkC(c.width * r.w, c.height * r.h); o.getContext('2d').drawImage(c, c.width * r.x, c.height * r.y, c.width * r.w, c.height * r.h, 0, 0, o.width, o.height); return o; }
 const fullRender = (src, look, meta, score) => frameIt(renderLook(src, look, meta), look.frame, meta, score);
 
 // ---------- storage (IndexedDB on this device; memory fallback) ----------
@@ -2239,7 +2284,7 @@ function renderPanels() {
   $('#fcolors').hidden = ['none', 'blur', 'film', 'darkroom'].includes(f.type); $('#fcolors').previousElementSibling.hidden = $('#fcolors').hidden;
   $('#fcolors').innerHTML = FCOLORS.map(([k, c]) => `<button class="sw2${f.color === k ? ' cur' : ''}" data-c="${k}" aria-label="${k} border" style="background:${c || 'conic-gradient(#f6c,#fc6,#6cf,#f6c)'}"></button>`).join('');
   $('#oStr').checked = curLook.straighten; $('#oStr').disabled = !(Math.abs(cur.meta?.roll || 0) > .4);
-  $('#oCrop').checked = curLook.crop; $('#oCrop').disabled = !cur.meta?.subject;
+  $('#oCrop').checked = curLook.crop || !!curLook.cropRect; $('#oCrop').disabled = !cur.meta?.subject && !curLook.cropRect && !curLook.cropOff;
 }
 $('#styles').onclick = e => { const b = e.target.closest('.tile'); if (!b) return; curLook.style = b.dataset.s; S.style = b.dataset.s; saveS(); haptic(); changed(); renderLooks(true); };
 $('#strength').oninput = () => { curLook.k = +$('#strength').value; changed(); };
@@ -2260,7 +2305,7 @@ $('#pFrame').addEventListener('click', e => {
   haptic(); changed(); if (b.dataset.c || b.dataset.a) buildFrameTiles();
 });
 $('#oStr').onchange = () => { curLook.straighten = $('#oStr').checked; changed(); };
-$('#oCrop').onchange = () => { curLook.crop = $('#oCrop').checked; changed(); };
+$('#oCrop').onchange = () => { const on = $('#oCrop').checked; if (curLook.cropRect || curLook.cropOff) { if (on) { curLook.cropRect = curLook.cropOff; delete curLook.cropOff; } else { curLook.cropOff = curLook.cropRect; curLook.cropRect = null; } } else curLook.crop = on; changed(); };
 
 function renderScore(s) {
   if (!s) { $('#scoreCard').innerHTML = '<div class="notes">No score for this one.</div>'; return; }
