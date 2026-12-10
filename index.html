@@ -30,90 +30,63 @@ button:focus-visible{outline:2px solid var(--y);outline-offset:2px}
 .screen{position:fixed;inset:0}
 .glass{background:var(--glass);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);border:.5px solid var(--line)}
 
-/* start */
-.start{display:grid;place-items:center;padding:calc(var(--st) + 24px) 28px calc(var(--sb) + 24px);
-  background:radial-gradient(120% 70% at 50% 28%,#1c1a14 0,#000 60%)}
-.start .in{max-width:380px;text-align:center;display:grid;gap:18px;justify-items:center}
-.start h1{font-size:44px;line-height:1.05;margin:6px 0 0;letter-spacing:-.02em;font-weight:700}
-.start p{margin:0;color:rgba(255,255,255,.66);font-size:16px;text-wrap:balance}
-.cta{min-height:54px;padding:0 30px;border-radius:30px;background:var(--y);color:#000;font-weight:700;font-size:17px;width:100%;max-width:300px}
-.ghost{min-height:44px;color:rgba(255,255,255,.75);font-weight:600;font-size:15px}
-.fine{font-size:13px;color:rgba(255,255,255,.45)}
-.lens-art{width:136px;height:136px}
-.lens-art .spin{transform-origin:68px 68px;animation:spin 14s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
+/* start (fallback) */
+.start{display:grid;place-items:center;padding:calc(var(--st) + 24px) 28px calc(var(--sb) + 24px);background:#000;z-index:40}
+.start .in{display:grid;gap:16px;justify-items:center;text-align:center;max-width:320px;color:rgba(255,255,255,.85)}
+.cta{min-height:50px;padding:0 28px;border-radius:25px;background:#fff;color:#000;font-weight:600;font-size:16px}
+.ghost{min-height:44px;color:rgba(255,255,255,.7);font-weight:500;font-size:15px}
+.fine{font-size:13px;color:rgba(255,255,255,.45);margin:0}
 
 /* camera */
 #v{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;transform-origin:50% 50%}
-#v.mirror{transform:scaleX(-1)}
 #ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#flash{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .25s}
-.top{position:absolute;left:0;right:0;top:0;padding:calc(var(--st) + 8px) 14px 0;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px}
-.ib{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.35)}
-.ib svg{width:20px;height:20px;transition:transform .35s cubic-bezier(.3,1.4,.5,1)}
+#flash{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .22s}
+.top{position:absolute;left:0;right:0;top:0;padding:calc(var(--st) + 6px) 12px 10px;display:flex;align-items:center;justify-content:space-between;
+  background:linear-gradient(rgba(0,0,0,.45),transparent)}
+.ib{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff}
+.ib svg{width:20px;height:20px}
 .ib.on{color:var(--y)}
-.pill{justify-self:center;display:flex;align-items:center;gap:7px;padding:6px 12px;border-radius:16px;font-size:12px;font-weight:600;letter-spacing:.01em;background:rgba(0,0,0,.32);border:0;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);transition:opacity .3s;max-width:100%;white-space:nowrap}
-.pill span{overflow:hidden;text-overflow:ellipsis}
-.dot{display:none}
-@keyframes pulse{50%{transform:scale(.7);opacity:.6}}
-.tag{font-size:9px;font-weight:800;letter-spacing:.04em;padding:2px 5px;border-radius:4px;background:var(--y);color:#000;flex:none}
-.tag.ai{background:var(--ai)}
-.sub{position:absolute;top:calc(var(--st) + 60px);left:0;right:0;display:flex;justify-content:center;gap:8px;pointer-events:none}
-.mini{font:500 11px ui-monospace,SFMono-Regular,Menlo,monospace;padding:4px 10px;border-radius:12px;color:rgba(255,255,255,.85)}
-
-.assist{position:absolute;left:0;right:0;bottom:calc(var(--sb) + 214px);display:grid;justify-items:center;gap:8px;padding:0 14px;pointer-events:none}
-.assist>*{pointer-events:auto}
-.guide{display:flex;align-items:center;gap:8px;padding:9px 15px;border-radius:22px;font-size:15px;font-weight:500;max-width:100%;animation:rise .3s ease-out}
-.guide svg{width:15px;height:15px;color:var(--y);flex:none}
-.guide.ready svg{color:var(--ok)}
-@keyframes rise{from{transform:translateY(8px);opacity:0}}
-.chip{display:flex;align-items:center;gap:9px;padding:6px 6px 6px 13px;border-radius:22px;font-size:13px;max-width:100%}
-.chip b{font-weight:600}
-.chip .go{background:var(--y);color:#000;font-weight:700;border-radius:16px;padding:6px 12px;min-height:32px}
-.chip .x{width:32px;height:32px;opacity:.6}
-.idea{justify-self:start;display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:11px 12px 11px 14px;border-radius:16px;max-width:320px;font-size:13px}
-.idea small{font-size:10px;font-weight:800;letter-spacing:.08em;color:rgba(255,255,255,.5)}
-.idea .x{grid-row:1/3;grid-column:2;width:30px;height:30px;opacity:.55}
-.dir{width:min(100%,360px);padding:10px 12px;border-radius:16px;display:grid;gap:8px}
-.steps{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
-.steps i{height:3px;border-radius:2px;background:rgba(255,255,255,.2);transition:background .3s}
-.steps i.d{background:var(--ai)}
-.steps em{font-style:normal;font-size:9px;font-weight:600;color:rgba(255,255,255,.45);text-align:center}
-.steps em.d{color:#fff}
-.dirline{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:500}
-.dirline small{font-size:9px;font-weight:800;color:rgba(255,255,255,.5);white-space:nowrap}
-.dirline small.on{color:var(--y)}
-
-.bottom{position:absolute;left:0;right:0;bottom:0;padding:12px 0 calc(var(--sb) + 10px);background:linear-gradient(transparent,rgba(0,0,0,.6) 40%)}
-.row1{position:relative;height:46px;display:flex;align-items:center;justify-content:center;padding:0 14px}
-.dbtn{position:absolute;left:14px;display:flex;align-items:center;gap:5px;height:34px;padding:0 12px;border-radius:17px;background:rgba(0,0,0,.4);font-size:12px;font-weight:700}
-.dbtn svg{width:14px;height:14px}
-.dbtn.on{background:var(--ai);color:#000}
-.lenses{display:flex;gap:6px;padding:4px;border-radius:24px;background:rgba(0,0,0,.28)}
-.lens{width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,.5);font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;transition:all .25s}
-.lens.cur{width:40px;height:40px;color:var(--y);font-size:12px}
-.lens.sug{box-shadow:inset 0 0 0 1.5px var(--ai)}
-.modes{display:flex;gap:24px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 50%;scrollbar-width:none;
-  -webkit-mask:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);mask:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent)}
+.autop{height:28px;padding:0 12px;border-radius:14px;font-size:11px;font-weight:700;letter-spacing:.12em;color:rgba(255,255,255,.9);
+  background:rgba(0,0,0,.3);box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
+.autop.on{background:var(--y);color:#000;box-shadow:none}
+.bottom{position:absolute;left:0;right:0;bottom:0;padding:0 0 calc(var(--sb) + 8px);background:linear-gradient(transparent,rgba(0,0,0,.55) 38%)}
+.hint{display:flex;align-items:center;justify-content:center;gap:7px;height:30px;margin:0 20px 6px;font-size:14px;font-weight:500;letter-spacing:.005em;
+  color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.7);opacity:0;transform:translateY(4px);transition:opacity .35s,transform .35s;pointer-events:none;white-space:nowrap}
+.hint.on{opacity:1;transform:none}
+.hint svg{width:14px;height:14px;color:var(--y);filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))}
+.hint span{overflow:hidden;text-overflow:ellipsis}
+.row1{position:relative;height:48px;display:flex;align-items:center;justify-content:center}
+.lenses{display:flex;align-items:center;gap:4px;padding:3px;border-radius:22px;background:rgba(0,0,0,.32)}
+.lens{width:34px;height:34px;border-radius:50%;font-size:11.5px;font-weight:600;color:#fff;font-variant-numeric:tabular-nums;background:rgba(255,255,255,.08);transition:all .25s cubic-bezier(.3,1.3,.5,1)}
+.lens.cur{width:40px;height:40px;background:rgba(0,0,0,.5);color:var(--y);font-size:12.5px}
+.modes{display:flex;gap:22px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 50%;scrollbar-width:none;
+  -webkit-mask:linear-gradient(90deg,transparent,#000 25%,#000 75%,transparent);mask:linear-gradient(90deg,transparent,#000 25%,#000 75%,transparent)}
 .modes::-webkit-scrollbar{display:none}
-.mode{flex:none;scroll-snap-align:center;font-size:13px;font-weight:600;letter-spacing:.06em;color:rgba(255,255,255,.7);min-height:32px}
+.mode{flex:none;scroll-snap-align:center;font-size:13px;font-weight:600;letter-spacing:.08em;color:rgba(255,255,255,.65);min-height:30px;transition:color .2s}
 .mode.cur{color:var(--y)}
-.row3{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:8px 28px 0}
-.thumb{width:52px;height:52px;border-radius:11px;overflow:hidden;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.25);justify-self:start;transition:transform .35s}
+.row3{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:6px 30px 0}
+.thumb{width:48px;height:48px;border-radius:10px;overflow:hidden;background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.85);justify-self:start}
 .thumb img,.thumb video{width:100%;height:100%;object-fit:cover;display:block}
-.flip{justify-self:end;width:52px;height:52px}
-.flip svg{width:24px;height:24px}
-.shutter{width:80px;height:80px;position:relative;display:grid;place-items:center}
-.shutter svg{position:absolute;inset:0;width:80px;height:80px;transform:rotate(-90deg)}
-.shutter .core{width:64px;height:64px;border-radius:50%;background:#fff;transition:all .2s}
-.shutter:active .core{transform:scale(.9)}
+.flip{justify-self:end;width:48px;height:48px;background:rgba(255,255,255,.1)}
+.flip svg{width:22px;height:22px}
+.shutter{width:78px;height:78px;position:relative;display:grid;place-items:center}
+.shutter svg{position:absolute;inset:0;width:78px;height:78px;transform:rotate(-90deg)}
+.shutter .core{width:62px;height:62px;border-radius:50%;background:#fff;transition:transform .14s ease,background .2s,width .25s,height .25s,border-radius .25s}
+.shutter:active .core{transform:scale(.88)}
 .shutter.video .core{background:#FF3B30}
-.shutter.rec .core{width:30px;height:30px;border-radius:7px}
-.shutter.busy .core{opacity:.55}
-.rec{position:absolute;top:calc(var(--st) + 60px);left:50%;transform:translateX(-50%);background:rgba(255,59,48,.85);padding:5px 12px;border-radius:14px;font:600 14px ui-monospace,Menlo,monospace}
-.toast{position:absolute;top:calc(var(--st) + 100px);left:50%;transform:translateX(-50%);padding:9px 16px;border-radius:20px;font-size:14px;font-weight:600;white-space:nowrap;animation:rise .3s;z-index:30}
-.toast .sc{display:inline-block;min-width:30px;margin-right:6px;padding:1px 7px;border-radius:9px;color:#000;font-weight:800;text-align:center}
-
+.shutter.rec .core{width:28px;height:28px;border-radius:7px}
+.shutter.busy .core{transform:scale(.88);opacity:.7}
+.rec{position:absolute;top:calc(var(--st) + 54px);left:50%;transform:translateX(-50%);background:#FF3B30;padding:3px 9px;border-radius:6px;font:600 14px ui-monospace,Menlo,monospace}
+.toast{position:absolute;top:calc(var(--st) + 58px);left:50%;transform:translateX(-50%);padding:8px 14px;border-radius:16px;font-size:13px;font-weight:600;white-space:nowrap;animation:rise .3s;z-index:30;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+@keyframes rise{from{transform:translate(-50%,6px);opacity:0}}
+/* tap to focus + exposure */
+.af{position:absolute;width:76px;height:76px;margin:-38px 0 0 -38px;pointer-events:none;transition:opacity .6s}
+.af .sq{position:absolute;inset:0;border:1.2px solid var(--y);animation:afin .32s cubic-bezier(.3,1.2,.5,1)}
+.af .ev{position:absolute;left:calc(100% + 10px);top:-30px;bottom:-30px;width:20px;display:block}
+.af .ev b{position:absolute;left:9.5px;top:0;bottom:0;width:1px;background:rgba(255,214,10,.55)}
+.af .ev svg{position:absolute;left:0;width:20px;height:20px;color:var(--y);top:calc(50% - 10px + var(--evy,0px))}
+.af.dim{opacity:.45}
+@keyframes afin{from{transform:scale(1.45);opacity:0}}
 /* sheets */
 .sheet{position:fixed;inset:0;background:#000;display:flex;flex-direction:column;z-index:20;animation:up .32s cubic-bezier(.2,.9,.3,1)}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
@@ -225,6 +198,10 @@ input[type=range]{width:100%;accent-color:var(--y);height:30px}
 .ur:disabled{opacity:.28}
 .exif{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px}
 .exif span{color:rgba(255,255,255,.5)}
+/* settings */
+.cap{font-size:12px;font-weight:600;letter-spacing:.06em;color:rgba(255,255,255,.45);margin-bottom:10px}
+.tin{width:150px;text-align:right;background:none;border:0;color:#fff;font:16px -apple-system,system-ui,sans-serif;outline:none;-webkit-user-select:text;user-select:text}
+.tin::placeholder{color:rgba(255,255,255,.35)}
 /* feel */
 .ib,.lens,.thumb,.flip,.abtn,.lkbtn,.chipb,.tile,.dial,.cta,.tbtn,.savep,.delp,.ur{transition:transform .18s cubic-bezier(.3,1.3,.5,1),background .2s,color .2s,opacity .2s}
 .ib:active,.lens:active,.thumb:active,.flip:active,.abtn:active,.lkbtn:active,.chipb:active,.tile:active,.cta:active,.savep:active,.delp:active,.ur:active{transform:scale(.92)}
@@ -264,59 +241,44 @@ input[type=range]{width:100%;accent-color:var(--y);height:30px}
 </head>
 <body>
 
-<!-- START -->
-<section id="start" class="screen start">
+<!-- START (only shown if the camera can't open) -->
+<section id="start" class="screen start" hidden>
   <div class="in">
-    <svg class="lens-art" viewBox="0 0 136 136" aria-hidden="true">
-      <defs><radialGradient id="g1" cx="40%" cy="35%"><stop offset="0" stop-color="#4a4434"/><stop offset=".55" stop-color="#14120c"/><stop offset="1" stop-color="#000"/></radialGradient></defs>
-      <circle cx="68" cy="68" r="66" fill="#121416" stroke="#2a2d31" stroke-width="2"/>
-      <circle cx="68" cy="68" r="50" fill="url(#g1)" stroke="#000" stroke-width="6"/>
-      <circle cx="68" cy="68" r="20" fill="#05080b" stroke="#1d2a33" stroke-width="2"/>
-      <circle cx="56" cy="55" r="7" fill="#fff" opacity=".22"/>
-      <circle cx="104" cy="30" r="5" fill="#FFD60A"/>
-    </svg>
-    <h1>Lumen</h1>
-    <p>The camera that handles the boring part. Tap <b>Auto</b> and it picks the lens, the zoom and the look — you just shoot.</p>
-    <button id="go" class="cta">Start camera</button>
-    <button id="pick" class="ghost">Edit a photo instead</button>
-    <p class="fine" id="startNote">Everything runs on your phone. Nothing is uploaded.</p>
+    <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h2l1.6-2h5.8L16.5 6h2A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.6"/></svg>
+    <button id="go" class="cta">Turn on camera</button>
+    <button id="pick" class="ghost">Open a photo</button>
+    <p class="fine" id="startNote"></p>
   </div>
 </section>
 
 <!-- CAMERA -->
-<section id="cam" class="screen" hidden>
+<section id="cam" class="screen">
   <video id="v" playsinline muted autoplay></video>
   <div class="tintL" id="tintL"></div><div class="vigL" id="vigL"></div>
   <canvas id="ov"></canvas>
   <div id="flash"></div>
+  <div class="af" id="af" hidden><i class="sq"></i><i class="ev"><b></b><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></i></div>
   <header class="top">
-    <button class="ib" id="torch" aria-label="Flashlight"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg></button>
-    <div class="pill glass" id="pill" role="status"><i class="dot"></i><span id="status">Starting camera</span><em id="tags" style="display:flex;gap:4px;font-style:normal"></em></div>
-    <button class="ib" id="setBtn" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    <button class="ib" id="torch" aria-label="Flash"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg></button>
+    <button class="autop" id="apBtn" aria-pressed="false">AUTO</button>
+    <button class="ib" id="setBtn" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
   </header>
-  <div class="sub"><span class="mini glass" id="light" hidden></span></div>
   <div class="rec" id="rec" hidden>00:00</div>
-  <div class="assist" id="assist">
-    <div class="idea glass" id="idea" hidden><small>TIP</small><button class="x" id="ideaX" aria-label="Dismiss idea">✕</button><span id="ideaT"></span></div>
-    <div class="chip glass" id="sug" hidden><span id="sugT"></span><button class="go" id="sugGo">Switch</button><button class="x" id="sugX" aria-label="Dismiss">✕</button></div>
-    <div class="apline glass" id="apline" hidden><b>AUTO</b><span id="apT">Reading the scene</span><span class="pr" id="apP" hidden><i></i></span></div>
-    <div class="guide glass" id="guide" hidden></div>
-  </div>
   <footer class="bottom">
+    <div class="hint" id="hint" role="status" aria-live="polite"></div>
     <div class="looks" id="looks" hidden><div class="lkrow" id="lkrow" role="listbox" aria-label="Look"></div></div>
     <div class="row1">
-      <button class="abtn" id="apBtn" aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 2 2.2 5.8L20 10l-5.8 2.2L12 18l-2.2-5.8L4 10l5.8-2.2zM19 15l1 2.6 2.6 1-2.6 1L19 22l-1-2.4-2.6-1 2.6-1z"/></svg>AUTO</button>
       <div class="lenses" id="lenses"></div>
       <button class="lkbtn" id="lkBtn" aria-label="Looks" aria-expanded="false"><i></i></button>
     </div>
-    <div class="modes" id="modes" role="tablist" aria-label="Shooting mode"></div>
+    <div class="modes" id="modes" role="tablist" aria-label="Mode"></div>
     <div class="row3">
       <button class="thumb" id="thumb" aria-label="Library"></button>
       <button class="shutter" id="shutter" aria-label="Take photo">
         <svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="37" fill="none" stroke="#fff" stroke-width="4"/><circle id="ring" cx="40" cy="40" r="37" fill="none" stroke="#FFD60A" stroke-width="4" stroke-linecap="round" stroke-dasharray="232.5" stroke-dashoffset="232.5"/></svg>
         <i class="core"></i>
       </button>
-      <button class="ib flip" id="flip" aria-label="Switch camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16M3 21v-5h5"/></svg></button>
+      <button class="ib flip" id="flip" aria-label="Switch camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16M3 21v-5h5"/></svg></button>
     </div>
   </footer>
 </section>
@@ -391,13 +353,14 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 // ---------- settings (remembered on this device) ----------
-const DEF = {style:'auto', guide:true, grid:true, level:true, boxes:true, burst:true, autoCap:false, delay:1.5, autoEnh:true, haptic:true};
+const DEF = {style:'auto', guide:true, grid:false, level:true, aim:true, boxes:false, burst:true, autoCap:false, delay:1.5, autoEnh:true, haptic:true};
 let S = {...DEF};
 try { S = {...DEF, ...JSON.parse(localStorage.getItem('lumen.s') || '{}')}; } catch {}
 if (!S.v2) { S.style = 'auto'; S.v2 = 1; }
+if (!S.v3) { S.grid = false; S.boxes = false; S.aim = true; S.v3 = 1; }
 const saveS = () => { try { localStorage.setItem('lumen.s', JSON.stringify(S)); } catch {} };
 
-const MODES = [['auto','PHOTO'],['portrait','PORTRAIT'],['group','GROUP'],['landscape','LANDSCAPE'],['night','NIGHT'],['action','ACTION'],['food','FOOD'],['video','VIDEO']];
+const MODES = [['video','VIDEO'],['auto','PHOTO'],['portrait','PORTRAIT'],['night','NIGHT']];
 const SCENE = {portrait:'Portrait',group:'Group',pet:'Pet',landscape:'Landscape',sunset:'Sunset',night:'Low light',food:'Food',action:'Motion',general:'Scene'};
 const FOOD = new Set(['pizza','cake','donut','sandwich','hot dog','banana','apple','orange','broccoli','carrot','bowl','cup','wine glass','dining table']);
 const PETS = new Set(['dog','cat','bird','horse']);
@@ -519,14 +482,24 @@ async function listLenses() {
   lensId = cur;
   renderLenses();
 }
+const TELE = Math.max(screen.width, screen.height) >= 874 ? 5 : 3;
+function zoomStops() {
+  if (facing === 'user') return [];
+  const out = [];
+  if (lenses.some(l => l.kind === 'uw')) out.push({f: .5, kind: 'uw', z: 1});
+  out.push({f: 1, kind: 'wide', z: 1}, {f: 2, kind: 'wide', z: 2});
+  if (lenses.some(l => l.kind === 'tele')) out.push({f: TELE, kind: 'tele', z: 1});
+  return out;
+}
+const curFactor = () => (curLens() === 'uw' ? .5 : curLens() === 'tele' ? TELE : 1) * zoom;
+const fmtZ = f => f < 1 ? (f.toFixed(1)).replace(/^0/, '') : String(Math.round(f * 10) / 10);
+let lensHtml = '';
 function renderLenses() {
-  const curKind = lenses.find(l => l.id === lensId)?.kind;
-  $('#lenses').hidden = !lenses.length;
-  $('#lenses').innerHTML = lenses.map(l => {
-    const cur = l.kind === curKind;
-    const lab = cur && zoom > 1.04 ? (zoom * (l.kind === 'uw' ? .5 : 1)).toFixed(1).replace(/\.0$/, '') : l.label;
-    return `<button class="lens${cur ? ' cur' : ''}${sug?.lens === l.kind ? ' sug' : ''}" data-k="${l.kind}" aria-label="${l.kind} lens">${lab}${cur ? '×' : ''}</button>`;
-  }).join('');
+  const st = zoomStops(), cf = curFactor();
+  let act = st[0]; for (const z of st) if (z.f <= cf + .05) act = z;
+  const html = st.map((z, i) => z === act ? `<button class="lens cur" data-i="${i}" aria-label="Zoom ${fmtZ(cf)}x">${fmtZ(cf)}×</button>` : `<button class="lens" data-i="${i}" aria-label="Zoom ${fmtZ(z.f)}x">${fmtZ(z.f)}</button>`).join('');
+  if (html !== lensHtml) { lensHtml = html; $('#lenses').innerHTML = html; }
+  $('#lenses').hidden = !st.length;
 }
 async function selectLens(kind) {
   const l = lenses.find(x => x.kind === kind); if (!l || l.id === lensId) return;
@@ -552,7 +525,7 @@ $('#flip').onclick = async () => {
   facing = facing === 'environment' ? 'user' : 'environment'; lensId = null; haptic();
   try { await startCamera(); } catch { toast('Could not switch camera'); }
 };
-$('#lenses').onclick = e => { const b = e.target.closest('.lens'); if (b) { userZoomAt = performance.now(); setZoom(1); selectLens(b.dataset.k); } };
+$('#lenses').onclick = async e => { const b = e.target.closest('.lens'); if (!b) return; const z = zoomStops()[+b.dataset.i]; if (!z) return; userZoomAt = performance.now(); haptic(); if (z.kind !== curLens() && lenses.length) await selectLens(z.kind); setZoom(z.z); };
 
 // pinch to zoom
 let pinch = null;
@@ -561,6 +534,41 @@ $('#cam').addEventListener('touchmove', e => { if (pinch && e.touches.length ===
 $('#cam').addEventListener('touchend', () => { pinch = null; }, {passive: true});
 const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
 let userZoomAt = 0, lastLensSwitch = 0;
+
+// tap to focus, then slide up/down for exposure (hardware where the browser allows, otherwise applied to the photo)
+let evSoft = 0, evVal = 0, afT = 0, afHideT = 0, evDrag = null, tapPt = null, tapAt = 0;
+const AF = $('#af');
+function unmap(sx, sy) {
+  const W = ov.clientWidth, H = ov.clientHeight, a = v.videoWidth / v.videoHeight || .75;
+  let w = W, h = W / a; if (h < H) { h = H; w = H * a; }
+  const z = caps.zoom ? 1 : zoom; return {x: (sx - W / 2) / (w * z) + .5, y: (sy - H / 2) / (h * z) + .5};
+}
+function setEV(ev) {
+  evVal = clamp(ev, -2, 2); const ec = caps.exposureCompensation;
+  if (ec && track) { evSoft = 0; track.applyConstraints({advanced: [{exposureCompensation: clamp(evVal, ec.min, ec.max)}]}).catch(() => {}); }
+  else evSoft = evVal;
+  AF.style.setProperty('--evy', (-evVal * 22) + 'px'); applyLive();
+}
+function armAF() { clearTimeout(afT); clearTimeout(afHideT); afT = setTimeout(() => AF.classList.add('dim'), 1800); afHideT = setTimeout(() => { if (!evVal) AF.hidden = true; }, 5000); }
+function focusAt(x, y) {
+  const r = $('#cam').getBoundingClientRect();
+  AF.hidden = false; AF.classList.remove('dim'); AF.style.left = (x - r.left) + 'px'; AF.style.top = (y - r.top) + 'px';
+  const sq = AF.querySelector('.sq'); sq.style.animation = 'none'; void sq.offsetWidth; sq.style.animation = '';
+  setEV(0); haptic(); armAF();
+  tapPt = unmap(x - r.left, y - r.top); tapAt = performance.now();
+  if (caps.pointsOfInterest) track.applyConstraints({advanced: [{pointsOfInterest: [{x: clamp(tapPt.x, 0, 1), y: clamp(tapPt.y, 0, 1)}]}]}).catch(() => {});
+}
+v.addEventListener('pointerdown', e => { if (e.isPrimary) evDrag = {x: e.clientX, y: e.clientY, ev: evVal, moved: false}; });
+v.addEventListener('pointermove', e => {
+  if (!evDrag || AF.hidden || !e.isPrimary) return;
+  const dy = e.clientY - evDrag.y; if (Math.abs(dy) > 8) evDrag.moved = true;
+  if (evDrag.moved) { setEV(evDrag.ev - dy / 90); AF.classList.remove('dim'); armAF(); }
+});
+v.addEventListener('pointerup', e => {
+  const d = evDrag; evDrag = null;
+  if (!d || d.moved || !e.isPrimary || performance.now() - userZoomAt < 500) return;
+  if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 10) focusAt(e.clientX, e.clientY);
+});
 
 // ---------- live analysis ----------
 let A = {faces: [], objs: [], scene: 'general', primary: null, stats: null, comp: {score: 0, tips: []}}, prevGrid = null, tick = 0;
@@ -787,7 +795,11 @@ function analyze() {
   }
   tick++;
   const scene = vote(classify(st, faces, objs));
-  const primary = choosePrimary(faces, objs);
+  let primary = choosePrimary(faces, objs);
+  if (tapPt && performance.now() - tapAt < 10000) {
+    const m = .03, inside = [...faces.map(f => ({kind: 'face', box: f.box})), ...objs].filter(o => tapPt.x > o.box.x - m && tapPt.x < o.box.x + o.box.w + m && tapPt.y > o.box.y - m && tapPt.y < o.box.y + o.box.h + m);
+    if (inside.length) primary = inside.sort((a, b) => a.box.w * a.box.h - b.box.w * b.box.h)[0];
+  }
   const comp = coach(st, faces, primary, scene);
   A = {faces, objs, scene, primary, stats: st, comp};
   const now = performance.now();
@@ -802,44 +814,22 @@ function analyze() {
 }
 
 // ---------- HUD ----------
-function status() {
-  const p = A.primary;
-  if (rec) return 'Recording';
-  if (p?.kind === 'faces') return `Tracking ${A.faces.length} faces`;
-  if (p?.kind === 'face') return 'Tracking face';
-  if (p && PETS.has(p.kind)) return `Tracking ${p.kind}`;
-  if (p?.kind === 'person') return 'Tracking person';
-  const s = A.stats;
-  return {sunset: 'Sunset — protecting highlights', night: 'Low light — hold steady', landscape: 'Landscape — balancing sky', food: 'Food detected'}[A.scene]
-    || (ml === 'loading' ? 'Getting ready' : p ? 'Subject found' : (s && s.mean < .2 ? 'Low light' : 'Analyzing scene'));
-}
 let lastHud = '';
 function renderHUD(g) {
-  const tags = [];
-  if (A.stats && ((A.stats.hi > .02 && A.stats.lo > .04) || A.scene === 'sunset')) tags.push('<i class="tag">HDR</i>');
-    const ml0 = MODES.find(m => m[0] === mode)[1], sceneName = mode === 'auto' ? SCENE[A.scene] : ml0[0] + ml0.slice(1).toLowerCase();
-  const key = [status(), tags.join(''), g?.id, g?.text, sug?.lens, idea?.[0], D.on, D.text, apText(), !!rec].join('|');
+  let text = '', icon = null;
+  if (capturing && A.night) text = 'Hold still';
+  else if (!rec && S.guide && g && g.id !== 'ready') { text = g.text; icon = g.icon; }
+  else if (!rec && S.guide && sug && !AP.on) { text = sug.text; icon = 'fwd'; }
+  else if (!rec && AP.on) text = apText();
+  const key = text + '|' + icon;
   if (key !== lastHud) {
     lastHud = key;
-    $('#status').textContent = status();
-    $('#tags').innerHTML = tags.join('');
-    $('#light').hidden = !A.stats; $('#light').textContent = sceneName;
-    const gEl = $('#guide');
-    gEl.hidden = D.on || !g;
-    if (g) { gEl.className = 'guide glass' + (g.id === 'ready' ? ' ready' : ''); gEl.innerHTML = `<svg viewBox="0 0 24 24">${ICON[g.icon] || ICON.info}</svg><span>${esc(g.text)}</span>`; }
-    $('#sug').hidden = !sug || AP.on; if (sug) $('#sugT').innerHTML = `<b>${esc(sug.text)}</b>`;
-    $('#idea').hidden = !idea || !S.guide || rec; if (idea) $('#ideaT').textContent = idea[1];
-    $('#apline').hidden = !AP.on || rec;
-    $('#apT').textContent = apText();
-    $('#idea').hidden = $('#idea').hidden || AP.on;
+    const h = $('#hint'); h.classList.toggle('on', !!text);
+    if (text) h.innerHTML = (icon && icon !== 'info' && ICON[icon] ? `<svg viewBox="0 0 24 24">${ICON[icon]}</svg>` : '') + `<span>${esc(text)}</span>`;
     renderLenses();
   }
   $('#ring').style.strokeDashoffset = 232.5 * (1 - D.prog);
-  $('#apP').hidden = !D.prog; $('#apP').style.setProperty('--p', D.prog * 100 + '%');
 }
-$('#sugGo').onclick = () => { if (sug) { selectLens(sug.lens); sug = null; sugMuteUntil = performance.now() + 4000; } };
-$('#sugX').onclick = () => { sug = null; sugMuteUntil = performance.now() + 15000; lastHud = ''; };
-$('#ideaX').onclick = () => { if (idea) dismissed.add(idea[0]); idea = null; lastHud = ''; };
 
 // ---------- AUTO: one tap and the camera drives itself ----------
 // Picks the lens, eases the zoom to frame the subject, sets exposure where the browser allows,
@@ -848,8 +838,6 @@ const AP = {on: false, target: 1, moving: false, scene: '', lensAt: 0, did: ''};
 function setAuto(on, restore) {
   AP.on = on; D.on = on; D.done = new Set(); D.prog = 0; AP.moving = false; S.ap = on; saveS();
   $('#apBtn').classList.toggle('on', on); $('#apBtn').setAttribute('aria-pressed', on);
-  if (on && !restore) toast('Auto on — lens, zoom & look handled');
-  else { $('#apP').hidden = true; }
   haptic(); lastHud = ''; applyLive();
 }
 $('#apBtn').onclick = () => setAuto(!AP.on);
@@ -858,7 +846,7 @@ function apText() {
   const z = curLens() === 'uw' ? .5 * zoom : curLens() === 'tele' ? null : zoom;
   const zl = z == null ? 'Telephoto' : (Math.round(z * 10) / 10) + '×';
   const look = styleName(liveStyle());
-  return D.prog ? 'Hold still…' : `${zl} · ${look}${D.text && D.done.has('Moment') ? ' · Ready' : ''}`;
+  return D.prog ? 'Hold still…' : `Auto  ·  ${zl}  ·  ${look}`;
 }
 function autopilot(st, faces, primary, scene, now) {
   if (!AP.on || rec || capturing) return;
@@ -903,7 +891,7 @@ const SW = {auto: 'conic-gradient(from 200deg,#ffb347,#ff6f61,#7aa7ff,#9be15d,#f
 const liveStyle = () => S.style === 'auto' ? autoLookFor(A.scene) : S.style;
 function applyLive() {
   const k = liveStyle(), L = S.style === 'minimal' ? {} : (LOOKS[k] || {}), g = n => L[n] || 0;
-  const br = 1 + g('exposure') * .3 + g('brightness') * .12 + g('brilliance') * .06 + g('shadows') * .05;
+  const br = 1 + g('exposure') * .3 + g('brightness') * .12 + g('brilliance') * .06 + g('shadows') * .05 + evSoft * .28;
   const co = 1 + g('contrast') * .42 + g('definition') * .06 + g('black') * .25;
   const sa = L.mono ? 0 : Math.max(0, 1 + g('saturation') * .9 + g('vibrance') * .55);
   v.style.filter = (br === 1 && co === 1 && sa === 1) ? '' : `brightness(${br.toFixed(3)}) contrast(${co.toFixed(3)}) saturate(${sa.toFixed(3)})`;
@@ -944,6 +932,7 @@ function mapper() {
   return (x, y) => [W / 2 + (x - .5) * w * z, H / 2 + (y - .5) * h * z];
 }
 const sm = (k, b) => { const p = smooth.get(k); const n = p ? {x: p.x + (b.x - p.x) * .45, y: p.y + (b.y - p.y) * .45, w: p.w + (b.w - p.w) * .45, h: p.h + (b.h - p.h) * .45} : b; smooth.set(k, n); return n; };
+const AIM = {t: null, c: null, vis: 0, r: 24, k: 0, lock: false, lockAt: 0};
 function draw() {
   requestAnimationFrame(draw);
   if (!live) return;
@@ -967,12 +956,32 @@ function draw() {
       if (it.l) { og.font = '600 11px -apple-system,system-ui'; const tw = og.measureText(it.l).width + 12; og.fillStyle = it.c; og.beginPath(); og.roundRect(x0, Math.max(4, y0 - 22), tw, 18, 9); og.fill(); og.fillStyle = '#000'; og.fillText(it.l, x0 + 6, Math.max(4, y0 - 22) + 13); }
     }
   }
-  const c = A.comp;
-  if (S.guide && c.target && c.center && Math.hypot(c.target.x - c.center.x, c.target.y - c.center.y) > .06) {
-    const [tx, ty] = P(c.target.x, c.target.y), [cx, cy] = P(c.center.x, c.center.y);
-    og.setLineDash([2, 5]); og.strokeStyle = 'rgba(255,255,255,.5)'; og.lineWidth = 1; og.beginPath(); og.moveTo(cx, cy); og.lineTo(tx, ty); og.stroke(); og.setLineDash([]);
-    og.strokeStyle = 'rgba(255,255,255,.85)'; og.lineWidth = 1.5; og.beginPath(); og.arc(tx, ty, 13, 0, 7); og.stroke();
-    og.fillStyle = '#fff'; og.beginPath(); og.arc(tx, ty, 2.2, 0, 7); og.fill();
+  // aim assist: the ring is where your subject should sit; the dot is your subject. Line them up.
+  if (S.aim) {
+    const c = A.comp, on = c.target && c.center && A.primary && !rec;
+    const lerp = (a, b, k) => a ? {x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k} : {...b};
+    if (on) { AIM.t = lerp(AIM.t, c.target, .18); AIM.c = lerp(AIM.c, c.center, .3); }
+    AIM.vis = clamp(AIM.vis + (on ? .08 : -.06), 0, 1);
+    if (AIM.vis > 0 && AIM.t) {
+      const [tx, ty] = P(AIM.t.x, AIM.t.y), [cx, cy] = P(AIM.c.x, AIM.c.y), d = Math.hypot(tx - cx, ty - cy);
+      const lock = on && d < Math.min(W, H) * .045;
+      if (lock && !AIM.lock && performance.now() - AIM.lockAt > 900) { haptic(); AIM.lockAt = performance.now(); }
+      AIM.lock = lock; AIM.r += ((lock ? 17 : 24) - AIM.r) * .22; AIM.k += ((lock ? 1 : 0) - AIM.k) * .2;
+      const r = AIM.r, col = AIM.k > .5 ? '#FFD60A' : 'rgba(255,255,255,.95)';
+      og.save(); og.globalAlpha = AIM.vis; og.shadowColor = 'rgba(0,0,0,.45)'; og.shadowBlur = 4;
+      if (d > r + 14) {
+        const ux = (cx - tx) / d, uy = (cy - ty) / d;
+        og.setLineDash([1.5, 6]); og.lineCap = 'round'; og.strokeStyle = 'rgba(255,255,255,.6)'; og.lineWidth = 1.5;
+        og.beginPath(); og.moveTo(tx + ux * (r + 6), ty + uy * (r + 6)); og.lineTo(cx - ux * 10, cy - uy * 10); og.stroke(); og.setLineDash([]);
+      }
+      og.strokeStyle = col; og.lineWidth = 1.5; og.beginPath(); og.arc(tx, ty, r, 0, 7); og.stroke();
+      og.beginPath();
+      for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { og.moveTo(tx + ax * (r - 5), ty + ay * (r - 5)); og.lineTo(tx + ax * (r + 5), ty + ay * (r + 5)); }
+      og.stroke();
+      if (AIM.k > .5) { og.fillStyle = '#FFD60A'; og.beginPath(); og.arc(tx, ty, 3, 0, 7); og.fill(); }
+      else { og.fillStyle = '#fff'; og.beginPath(); og.arc(cx, cy, 4.5, 0, 7); og.fill(); }
+      og.restore();
+    }
   }
   if (S.level && M.ok && !M.flat && Math.abs(M.roll) < 20) {
     const lv = Math.abs(M.roll) < 1;
@@ -1014,20 +1023,19 @@ async function shoot() {
     let frames;
     const night = (mode === 'night' || (mode === 'auto' && A.scene === 'night')) && steady();
     const burst = S.burst && !night && (A.faces.length || ['group', 'pet', 'action'].includes(A.scene) || ['group', 'action', 'portrait'].includes(mode));
-    if (night) { $('#status').textContent = 'Night stack — hold still'; frames = [await nightStack()]; meta.night = true; }
+    if (night) { A.night = true; lastHud = ''; renderHUD(null); frames = [await nightStack()]; meta.night = true; }
     else if (burst) { frames = []; const n = A.faces.length >= 3 || mode === 'group' ? 6 : 5; for (let i = 0; i < n; i++) { frames.push(grab()); await sleep(mode === 'action' ? 60 : 110); } }
     else frames = [grab()];
     const ranked = frames.map(c => ({c, s: scorePhoto(c, meta, true)})).sort((a, b) => b.s.overall - a.s.overall);
     const best = ranked[0];
     const blob = await toBlob(best.c);
-    const item = {id: Date.now().toString(36), date: Date.now(), type: 'photo', orig: blob, meta, score: best.s, look: defaultLook(), alts: ranked.length > 1 ? await Promise.all(ranked.slice(1, 4).map(async r => ({b: await toBlob(r.c, .85), s: r.s.overall}))) : []};
+    const item = {id: Date.now().toString(36), date: Date.now(), type: 'photo', orig: blob, meta, score: best.s, look: {...defaultLook(), adj: evSoft ? {exposure: clamp(evSoft * .55, -1, 1)} : {}}, alts: ranked.length > 1 ? await Promise.all(ranked.slice(1, 4).map(async r => ({b: await toBlob(r.c, .85), s: r.s.overall}))) : []};
     if (S.autoEnh) item.enh = await toBlob(fullRender(best.c, item.look, metaOf(item), best.s.overall));
     await dbPut(item);
     setThumb(item); $('#thumb').classList.remove('pop'); void $('#thumb').offsetWidth; $('#thumb').classList.add('pop');
     const sc = Math.round(best.s.overall * 100);
-    toast(`<span class="sc" style="background:${scoreCol(best.s.overall)}">${sc}</span>${best.s.grade}${ranked.length > 1 ? ` · best of ${ranked.length}` : ''}${meta.night ? ' · night stack' : ''}`);
   } catch (e) { console.error(e); toast('Capture failed'); }
-  capturing = false; $('#shutter').classList.remove('busy');
+  capturing = false; A.night = false; $('#shutter').classList.remove('busy');
 }
 const toBlob = (c, q = .92) => new Promise(r => c.toBlob(r, 'image/jpeg', q));
 
@@ -1718,14 +1726,13 @@ $('#file').onchange = async () => {
 function renderSettings() {
   const sw = (k, t, sub) => `<label class="row"><span>${t}${sub ? `<small>${sub}</small>` : ''}</span><span class="sw"><input type="checkbox" data-k="${k}" ${S[k] ? 'checked' : ''}><i></i></span></label>`;
   $('#setBody').innerHTML = `
-  <div class="card"><div style="font-size:13px;color:rgba(255,255,255,.5);margin-bottom:8px">YOUR STYLE — remembered on this phone</div><div class="styles" id="setStyles">${STYLES.map(([k, n]) => `<button data-s="${k}" class="${S.style === k ? 'cur' : ''}">${n}</button>`).join('')}</div></div>
-  <div class="card">${sw('guide', 'Coaching tips', 'Framing tips, ideas and subject markers')}${sw('grid', 'Thirds grid')}${sw('level', 'Level')}${sw('boxes', 'Subject markers')}</div>
-  <div class="card">${sw('autoCap', 'Auto-capture when ready', 'Only while Auto is on, always with a countdown')}
-    <label class="row"><span>Countdown<small id="dl">${S.delay.toFixed(1)} s</small></span><input type="range" min="5" max="50" step="5" value="${S.delay * 10}" id="delay" style="max-width:50%"></label></div>
-  <div class="card">${sw('burst', 'Best Shot burst', 'For people, pets and action — keeps the sharpest, eyes-open frame')}${sw('autoEnh', 'Auto-enhance', 'Original is always kept')}${sw('haptic', 'Haptics')}</div>
-  <div class="card howto"><b>Install as an app</b><span>In Safari tap Share → <b>Add to Home Screen</b>. Lumen then opens full-screen like any app.</span>
-    <b style="margin-top:6px">Privacy</b><span>All analysis runs on your phone. Photos stay in this app until you save them to Photos.</span>
-    <span class="fine">Subject detection: ${ml === 'ready' ? 'on-device face & object detection active' : ml === 'loading' ? 'loading…' : 'basic mode (detection models unavailable here)'}</span></div>`;
+  <div class="card"><div class="cap">LOOK</div><div class="styles" id="setStyles">${STYLES.map(([k, n]) => `<button data-s="${k}" class="${S.style === k ? 'cur' : ''}">${n}</button>`).join('')}</div></div>
+  <div class="card">${sw('aim', 'Aim assist', 'Shows where your subject should sit')}${sw('guide', 'Tips', 'Short framing hints')}${sw('grid', 'Grid')}${sw('level', 'Level')}</div>
+  <div class="card">${sw('autoCap', 'Auto-capture', 'In Auto, shoots when everything lines up')}
+    <label class="row"><span>Countdown<small id="dl">${S.delay.toFixed(1)} s</small></span><input type="range" min="5" max="50" step="5" value="${S.delay * 10}" id="delay" style="max-width:50%"></label>
+    ${sw('burst', 'Best shot', 'Takes a quick burst and keeps the sharpest')}${sw('autoEnh', 'Apply look on capture', 'The original is always kept')}${sw('haptic', 'Haptics')}</div>
+  <div class="card"><label class="row"><span>Camera name<small>Used by the “Shot on” frame</small></span><input id="setCam" class="tin" maxlength="32" placeholder="iPhone 16 Pro" value="${esc(S.cam || '')}"></label></div>
+  <p class="fine" style="text-align:center">Add to Home Screen from Safari’s Share menu to use Lumen full-screen.</p>`;
 }
 $('#setBtn').onclick = () => { renderSettings(); $('#settings').hidden = false; };
 $('#setClose').onclick = () => { $('#settings').hidden = true; lastHud = ''; };
@@ -1733,7 +1740,7 @@ $('#setBody').addEventListener('change', e => {
   const k = e.target.dataset.k; if (k) { S[k] = e.target.checked; saveS(); lastHud = ''; }
   if (e.target.id === 'delay') { S.delay = e.target.value / 10; saveS(); $('#dl').textContent = S.delay.toFixed(1) + ' s'; }
 });
-$('#setBody').addEventListener('input', e => { if (e.target.id === 'delay') $('#dl').textContent = (e.target.value / 10).toFixed(1) + ' s'; });
+$('#setBody').addEventListener('input', e => { if (e.target.id === 'setCam') { S.cam = e.target.value.trim(); saveS(); } if (e.target.id === 'delay') $('#dl').textContent = (e.target.value / 10).toFixed(1) + ' s'; });
 $('#setBody').addEventListener('click', e => { const b = e.target.closest('#setStyles button'); if (!b) return; S.style = b.dataset.s; saveS(); renderSettings(); renderLooks(true); });
 
 // ---------- modes ----------
@@ -1756,24 +1763,22 @@ let msT; $('#modes').addEventListener('scroll', () => { clearTimeout(msT); msT =
 // ---------- start ----------
 let loopT = 0;
 function loop() { if (live && !document.hidden && !capturing && $('#review').hidden && $('#gallery').hidden) analyze(); loopT = setTimeout(loop, ml === 'ready' ? 90 : 120); }
-$('#go').onclick = async () => {
-  enableMotion();
-  const btn = $('#go'); btn.textContent = 'Starting…';
+let booted = false;
+async function boot() {
   try {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('nocam');
     await startCamera();
-    $('#start').hidden = true; $('#cam').hidden = false;
-    requestAnimationFrame(() => centerMode($('#modes .cur'), false));
-    setThumbLatest(); draw(); loop(); renderLooks(true); if (S.ap) setAuto(true, true);
+    $('#start').hidden = true;
+    if (!booted) { booted = true; requestAnimationFrame(() => centerMode($('#modes .cur'), false)); setThumbLatest(); draw(); loop(); renderLooks(true); if (S.ap) setAuto(true, true); }
   } catch (e) {
     console.warn(e);
-    btn.textContent = 'Start camera';
-    $('#startNote').innerHTML = location.protocol !== 'https:' && location.hostname !== 'localhost'
-      ? 'The live camera needs a secure (https) link.'
-      : 'The live camera is blocked here. Open Lumen from its own link in Safari to use the viewfinder — or edit a photo below.';
-    $('#pick').textContent = 'Take or edit a photo';
+    $('#start').hidden = false;
+    $('#startNote').textContent = location.protocol !== 'https:' && location.hostname !== 'localhost' ? 'The camera needs a secure (https) link.' : '';
   }
-};
+}
+$('#go').onclick = boot;
+document.addEventListener('pointerdown', enableMotion, {once: true});
+boot();
 document.addEventListener('visibilitychange', () => { if (document.hidden && rec) rec.stop(); });
 loadML();
 db();
