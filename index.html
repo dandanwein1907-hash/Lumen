@@ -477,7 +477,7 @@ async function loadML() {
     const fOpt = {baseOptions: {modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task'},
       runningMode: 'VIDEO', numFaces: 6, outputFaceBlendshapes: true};
     const dOpt = {baseOptions: {modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite'},
-      runningMode: 'VIDEO', scoreThreshold: 0.42, maxResults: 6};
+      runningMode: 'VIDEO', scoreThreshold: 0.5, maxResults: 6};
     try { face = await mk(V.FaceLandmarker, fOpt, 'GPU'); } catch { face = await mk(V.FaceLandmarker, fOpt, 'CPU'); }
     try { det = await mk(V.ObjectDetector, dOpt, 'GPU'); } catch { det = await mk(V.ObjectDetector, dOpt, 'CPU'); }
     const cOpt = {baseOptions: {modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/image_classifier/efficientnet_lite0/float32/1/efficientnet_lite0.tflite'}, runningMode: 'IMAGE', maxResults: 3};
@@ -888,7 +888,7 @@ function analyze() {
   const scene = vote(classify(st, faces, objs));
   const now0 = performance.now();
   spotter(faces, objs, mirror, now0);
-  let primary = SPOT.cur && !faces.length ? {kind: SPOT.cur.label.toLowerCase(), box: SPOT.cur.box} : choosePrimary(faces, objs);
+  let primary = SPOT.cur && !faces.length ? {kind: SPOT.cur.sal ? 'subject' : SPOT.cur.label.toLowerCase(), box: SPOT.cur.box} : choosePrimary(faces, objs);
   if (tapPt && performance.now() - tapAt < 10000) {
     const m = .03, inside = [...faces.map(f => ({kind: 'face', box: f.box})), ...objs].filter(o => tapPt.x > o.box.x - m && tapPt.x < o.box.x + o.box.w + m && tapPt.y > o.box.y - m && tapPt.y < o.box.y + o.box.h + m);
     if (inside.length) primary = inside.sort((a, b) => a.box.w * a.box.h - b.box.w * b.box.h)[0];
@@ -908,18 +908,18 @@ function analyze() {
 
 // ---------- SPOTTER: finds what's worth shooting, names it, locks on and recommends how to shoot it ----------
 const SPOT_CATS = [
-  ['car', /sports car|convertible|racer|race car|limousine|\bcab\b|jeep|minivan|pickup|beach wagon|station wagon|car wheel|grille|police van|ambulance|model t|go-kart|tow truck|moving van|trailer truck|recreational vehicle|fire engine/],
+  ['car', /\b(sports car|convertible|racer|limousine|cab|jeep|minivan|pickup|beach wagon|police van|ambulance|model t|go-kart|tow truck|moving van|trailer truck|recreational vehicle|fire engine)\b/],
   ['moto', /motor scooter|moped|motorcycle|mountain bike|bicycle|tricycle|unicycle|snowmobile/],
   ['plane', /airliner|warplane|airship|airplane|space shuttle|helicopter/],
   ['boat', /speedboat|yacht|catamaran|trimaran|schooner|liner|canoe|gondola|fireboat|lifeboat|container ship|paddlewheel|submarine|pirate/],
   ['train', /locomotive|bullet train|streetcar|passenger car|freight car/],
-  ['building', /palace|church|mosque|castle|monastery|dome|library|cinema|stupa|triumphal arch|bell cote|boathouse|barn|greenhouse|planetarium|prison|water tower|obelisk|bridge|pier|beacon|tower|restaurant|shop|bakery|grocery|theater|patio|fountain|altar|vault|cliff dwelling|yurt|mobile home|thatch|tile roof|picket fence|home/],
-  ['flower', /daisy|slipper|rapeseed|flower|pot\b|hip\b|buckeye|acorn|vase|cardoon|artichoke/],
+  ['building', /\b(palace|church|mosque|castle|monastery|dome|stupa|triumphal arch|bell cote|boathouse|barn|greenhouse|planetarium|water tower|obelisk|steel arch bridge|suspension bridge|viaduct|pier|beacon|lighthouse|fountain|cliff dwelling|thatch)\b/],
+  ['flower', /\b(daisy|yellow lady's slipper|rapeseed|sunflower|cardoon)\b/],
   ['landscape', /\balp\b|valley|volcano|cliff|seashore|lakeside|sandbar|promontory|geyser|coral reef/],
-  ['food', /pizza|burger|hotdog|hot dog|sandwich|cake|donut|ice cream|ice lolly|espresso|coffee|plate|consomme|carbonara|guacamole|burrito|bagel|pretzel|trifle|meat loaf|potpie|cheeseburger|strawberry|orange|banana|lemon|pineapple|pomegranate|fig|broccoli|mushroom|chocolate|wine/],
+  ['food', /\b(pizza|cheeseburger|hotdog|ice cream|espresso|carbonara|guacamole|burrito|bagel|pretzel|trifle|potpie|strawberry|pineapple|pomegranate|chocolate sauce)\b/],
   ['pet', /dog|cat\b|terrier|retriever|spaniel|poodle|shepherd|hound|bulldog|pug|husky|collie|corgi|chihuahua|beagle|labrador|tabby|siamese|persian|egyptian|kitten|horse|bird|parrot|macaw|owl|eagle|duck|swan|goose|rabbit|hamster|squirrel|lion|tiger|bear|zebra|elephant|giraffe|monkey|fox|wolf|deer/],
-  ['tech', /laptop|notebook|cellular|phone|camera|keyboard|monitor|screen|television|ipod|joystick|watch|headphone|loudspeaker|console/],
-  ['style', /shoe|sneaker|sandal|boot|clog|loafer|jersey|sweatshirt|jean|sunglass|backpack|purse|wallet|hat\b|sombrero|cowboy/],
+  ['tech', /\b(laptop|cellular telephone|reflex camera|digital watch|joystick)\b/],
+  ['style', /\b(running shoe|cowboy boot|sunglasses|backpack)\b/],
 ];
 const COCO_CAT = {car: 'car', truck: 'car', bus: 'car', motorcycle: 'moto', bicycle: 'moto', airplane: 'plane', boat: 'boat', train: 'train', person: 'person',
   'potted plant': 'flower', vase: 'flower', laptop: 'tech', 'cell phone': 'tech', tv: 'tech', keyboard: 'tech', 'sports ball': 'style', skateboard: 'style', surfboard: 'style',
@@ -940,6 +940,7 @@ const SPOT_REC = {
   style: {tip: 'Low angle · fill the frame', look: 'vivid', fill: .58, w: 1.1},
   thing: {tip: 'Fill the frame with it', look: 'natural', fill: .5, w: .75},
 };
+const COCO_MIN = .6;  // detector confidence needed before we say anything
 const catOf = label => (SPOT_CATS.find(([, re]) => re.test(label.toLowerCase())) || ['thing'])[0];
 const nice = l => { l = l.split(',')[0].trim(); return l[0].toUpperCase() + l.slice(1); };
 const SPOT = {cur: null, cands: [], lockAt: 0, lostAt: 0, rival: null, rivalAt: 0, clsAt: 0, tick: 0};
@@ -970,48 +971,67 @@ function classifyBox(box) {
   try {
     const vw = v.videoWidth, vh = v.videoHeight, side = Math.max(box.w * vw, box.h * vh) * 1.15, cx = (box.x + box.w / 2) * vw, cy = (box.y + box.h / 2) * vh;
     const c = mkC(224, 224); c.getContext('2d').drawImage(v, cx - side / 2, cy - side / 2, side, side, 0, 0, 224, 224);
-    const top = clf.classify(c).classifications?.[0]?.categories?.[0];
-    return top ? {label: top.categoryName, conf: top.score} : null;
+    const cs = clf.classify(c).classifications?.[0]?.categories || [];
+    return cs[0] ? {label: cs[0].categoryName, conf: cs[0].score, margin: cs[0].score - (cs[1]?.score || 0)} : null;
   } catch { return null; }
+}
+// tracks detections over time: something has to show up again and again before it counts
+const TRK = []; let lastObjs = null;
+function updateTracks(objs, faces) {
+  if (objs === lastObjs) return; lastObjs = objs;
+  for (const t of TRK) t.seen = false;
+  for (const o of objs) {
+    const cat = COCO_CAT[o.kind] || (FOOD.has(o.kind) && !['dining table', 'cup', 'bowl', 'wine glass'].includes(o.kind) ? 'food' : null);
+    if (!cat || (o.kind === 'person' && faces.length)) continue;
+    const t = TRK.find(t => !t.seen && t.kind === o.kind && iou(t.box, o.box) > .25);
+    if (t) { t.box = o.box; t.hits = Math.min(t.hits + 1, 8); t.conf = t.conf * .6 + o.score * .4; t.seen = true; t.miss = 0; }
+    else TRK.push({kind: o.kind, cat, box: o.box, hits: 1, conf: o.score, seen: true, miss: 0});
+  }
+  for (let i = TRK.length - 1; i >= 0; i--) { const t = TRK[i]; if (!t.seen) { t.hits = Math.max(0, t.hits - 1); if (++t.miss > 3) TRK.splice(i, 1); } }
 }
 function spotter(faces, objs, mirror, now) {
   if (rec || mode === 'video') { SPOT.cur = null; SPOT.cands = []; return; }
-  const c = objs.filter(o => !(o.kind === 'person' && faces.length)).map(o => {
-    const cat = COCO_CAT[o.kind] || (FOOD.has(o.kind) ? 'food' : 'thing');
-    return {kind: o.kind, cat, label: nice(o.kind), box: o.box, conf: o.score, w: SPOT_REC[cat].w};
-  });
-  if (!c.length && !faces.length && SPOT.tick++ % 2 === 0) { const s2 = salient(mirror); if (s2) c.push({kind: 'thing', cat: 'thing', label: 'Subject', box: s2.box, conf: s2.score, w: SPOT_REC.thing.w, sal: true}); }
-  else if (!c.length && !faces.length && SPOT.cur?.sal) c.push({...SPOT.cur});
+  updateTracks(objs, faces);
+  // confirmed = seen in 3+ detection passes with solid confidence
+  const c = TRK.filter(t => t.hits >= 3 && t.conf >= COCO_MIN).map(t => ({kind: t.kind, cat: t.cat, label: nice(t.kind), box: t.box, conf: t.conf, w: SPOT_REC[t.cat].w}));
+  // nothing the detector is sure about: track "whatever stands out", but stay quiet unless the classifier is certain
+  if (!c.length && !faces.length) {
+    if (SPOT.tick++ % 2 === 0) { const s2 = salient(mirror); if (s2) c.push({kind: 'thing', cat: 'thing', label: 'Subject', box: s2.box, conf: s2.score, w: SPOT_REC.thing.w, sal: true}); }
+    else if (SPOT.cur?.sal) c.push({...SPOT.cur});
+  }
   const score = o => o.w * Math.sqrt(o.box.w * o.box.h) * (1.2 - Math.min(1, Math.hypot(o.box.x + o.box.w / 2 - .5, o.box.y + o.box.h / 2 - .5))) * (o.conf || .5);
   c.forEach(o => o.s = score(o));
-  SPOT.cands = c;
-  // a tap picks the target
+  SPOT.cands = c.filter(o => !o.sal);
   if (tapPt && now - tapAt < 600) { const hit = c.filter(o => tapPt.x > o.box.x && tapPt.x < o.box.x + o.box.w && tapPt.y > o.box.y && tapPt.y < o.box.y + o.box.h).sort((a, b) => a.box.w * a.box.h - b.box.w * b.box.h)[0]; if (hit) lockOn(hit, now); }
   const cur = SPOT.cur;
   if (cur) {
-    const m = c.filter(o => iou(o.box, cur.box) > .2).sort((a, b) => iou(b.box, cur.box) - iou(a.box, cur.box))[0];
-    if (m) { cur.box = m.box; cur.s = m.s; cur.conf = Math.max(cur.conf * .9, m.conf); SPOT.lostAt = 0; }
+    const m = c.filter(o => iou(o.box, cur.box) > .2 && !!o.sal === !!cur.wasSal).sort((a, b) => iou(b.box, cur.box) - iou(a.box, cur.box))[0];
+    if (m) { cur.box = m.box; cur.s = m.s; if (!cur.wasSal) cur.conf = m.conf; SPOT.lostAt = 0; }
     else if (!SPOT.lostAt) SPOT.lostAt = now; else if (now - SPOT.lostAt > 1100) { SPOT.cur = null; lastHud = ''; }
   }
   const best = c.filter(o => !SPOT.cur || iou(o.box, SPOT.cur.box) < .2).sort((a, b) => b.s - a.s)[0];
-  if (!SPOT.cur) { if (best && best.s > .05) lockOn(best, now); }
+  if (!SPOT.cur || (SPOT.cur.wasSal && best && !best.sal)) { if (best && best.s > .05) lockOn(best, now); }
   else if (best && best.s > SPOT.cur.s * 1.7 && !(tapAt && now - tapAt < 8000)) { if (SPOT.rival !== best.kind) { SPOT.rival = best.kind; SPOT.rivalAt = now; } else if (now - SPOT.rivalAt > 1400) lockOn(best, now); }
   else SPOT.rival = null;
-  // name it properly (sports car, golden retriever, palace…)
+  // a more specific name only after the classifier is sure, and says the same thing more than once
   const s3 = SPOT.cur;
-  if (s3 && clf && now - SPOT.clsAt > (s3.named ? 2500 : 700)) {
+  if (s3 && clf && !s3.named && now - SPOT.clsAt > 600) {
     SPOT.clsAt = now; const r = classifyBox(s3.box);
-    if (r && r.conf > .18) {
-      const rc = catOf(r.label);
-      if (s3.cat === 'thing' && (rc !== 'thing' || r.conf > .3)) { s3.cat = rc; s3.label = nice(r.label); s3.named = true; lastHud = ''; }
-      else if (rc === s3.cat || (s3.cat === 'pet' && r.conf > .3)) { if (!s3.named) { s3.label = nice(r.label); s3.named = true; lastHud = ''; } }
-      s3.conf = Math.max(s3.conf, r.conf);
+    if (r) {
+      const rc = catOf(r.label), need = s3.wasSal ? 3 : 2, sure = s3.wasSal ? r.conf >= .62 && r.margin >= .3 : r.conf >= .5 && r.margin >= .2;
+      const fits = s3.wasSal ? rc !== 'thing' : rc === s3.cat || (s3.cat === 'pet' && r.conf >= .6);
+      s3.votes ||= {};
+      if (sure && fits) {
+        s3.votes[r.label] = (s3.votes[r.label] || 0) + 1;
+        for (const k in s3.votes) if (k !== r.label) s3.votes[k] = Math.max(0, s3.votes[k] - 1);
+        if (s3.votes[r.label] >= need) { s3.label = nice(r.label); if (s3.sal) { s3.cat = rc; s3.rec = SPOT_REC[rc]; s3.sal = false; } s3.conf = r.conf; s3.named = true; lastHud = ''; applyLive(); }
+      } else for (const k in s3.votes) s3.votes[k] = Math.max(0, s3.votes[k] - 1);
     }
   }
 }
 function lockOn(o, now) {
-  SPOT.cur = {...o, rec: SPOT_REC[o.cat] || SPOT_REC.thing}; SPOT.lockAt = now; smooth.delete('spot'); SPOT.lostAt = 0; SPOT.clsAt = 0; SPOT.rival = null;
-  if (S.haptic && navigator.vibrate) navigator.vibrate([6, 40, 10]);
+  SPOT.cur = {...o, wasSal: !!o.sal, rec: SPOT_REC[o.cat] || SPOT_REC.thing}; SPOT.lockAt = now; smooth.delete('spot'); SPOT.lostAt = 0; SPOT.clsAt = 0; SPOT.rival = null;
+  if (!o.sal && S.haptic && navigator.vibrate) navigator.vibrate([6, 40, 10]);
   lastHud = ''; applyLive();
 }
 // the frame a pro would take: subject fills `fill` of the height. Returns screen rect + zoom it needs.
@@ -1157,7 +1177,7 @@ function proBox(t) {
 }
 function huntTick(now) {
   if (!HUNT.on || mode !== 'pro' || rec) return;
-  const t = A.faces.length ? A.primary : SPOT.cur ? {box: SPOT.cur.box, label: SPOT.cur.label} : null;
+  const t = A.faces.length ? A.primary : SPOT.cur ? {box: SPOT.cur.box, label: SPOT.cur.sal ? 'subject' : SPOT.cur.label} : null;
   const name = A.faces.length ? (A.faces.length > 1 ? `${A.faces.length} people` : 'Face') : t?.label || '';
   if (HUNT.st === 'hunt') {
     D.prog = 0;
@@ -1192,8 +1212,8 @@ function sceneLine() {
   if (AIM.lock) tags.push('<i class="y">ALIGNED</i>');
   let what = p?.kind === 'faces' ? `${A.faces.length} faces` : p?.kind === 'face' ? 'Face' : p ? p.kind[0].toUpperCase() + p.kind.slice(1) : '';
   const CN = {car: 'Automotive', moto: 'Motorsport', plane: 'Aviation', boat: 'Marine', train: 'Rail', building: 'Architecture', flower: 'Nature', landscape: 'Landscape', food: 'Food', pet: 'Animal', tech: 'Product', style: 'Product'};
-  if (SPOT.cur && !A.faces.length && S.spot && CN[SPOT.cur.cat] && mode === 'auto') what = SPOT.cur.label;
-  const name = mode === 'auto' ? (SPOT.cur && !A.faces.length && S.spot && CN[SPOT.cur.cat] ? CN[SPOT.cur.cat] : SCENE[A.scene]) : MODES.find(m => m[0] === mode)[1][0] + MODES.find(m => m[0] === mode)[1].slice(1).toLowerCase();
+  if (SPOT.cur && !SPOT.cur.sal && !A.faces.length && S.spot && CN[SPOT.cur.cat] && mode === 'auto') what = SPOT.cur.label;
+  const name = mode === 'auto' ? (SPOT.cur && !SPOT.cur.sal && !A.faces.length && S.spot && CN[SPOT.cur.cat] ? CN[SPOT.cur.cat] : SCENE[A.scene]) : MODES.find(m => m[0] === mode)[1][0] + MODES.find(m => m[0] === mode)[1].slice(1).toLowerCase();
   return {t: what ? `${name} · ${what}` : name, tags: tags.join(''), trk: !!p};
 }
 $('#sugGo').onclick = async () => { if (!sug) return; const k = sug.lens; sug = null; sugMuteUntil = performance.now() + 4000; userZoomAt = performance.now(); haptic(); await selectLens(k); setZoom(1); lastHud = ''; };
@@ -1214,11 +1234,11 @@ function renderHUD(g) {
   if (key !== lastHud) {
     lastHud = key;
     $('#scene').hidden = !A.stats || rec; $('#sceneT').textContent = sc.t; $('#sceneTags').innerHTML = sc.tags; $('#scene').classList.toggle('trk', sc.trk);
-    const showSpot = !!sp && S.spot && !rec && FR.st === 'idle' && !HUNT.on;
+    const showSpot = !!sp && !sp.sal && S.spot && !rec && FR.st === 'idle' && !HUNT.on;
     $('#spot').hidden = !showSpot;
     if (showSpot) {
       $('#spot').classList.toggle('mini', now1 - SPOT.lockAt > 5000);
-      $('#spotL').textContent = sp.label; $('#spotC').textContent = sp.named || !sp.sal ? Math.round(sp.conf * 100) + '%' : '';
+      $('#spotL').textContent = sp.label; $('#spotC').textContent = sp.conf >= .6 ? Math.round(sp.conf * 100) + '%' : '';
       $('#spotTip').textContent = sp.rec.tip;
       const need = pf && Math.abs(pf.target - curFactor()) / curFactor() > .15;
       $('#spotFrame').hidden = !need || AP.on; if (need) $('#spotFrame').textContent = pf.target > curFactor() ? `Frame it · ${fmtZ(pf.target)}×` : `Go wider · ${fmtZ(pf.target)}×`;
@@ -1296,7 +1316,7 @@ const SW = {auto: 'conic-gradient(from 200deg,#ffb347,#ff6f61,#7aa7ff,#9be15d,#f
   cinematic: 'linear-gradient(135deg,#f0a35e,#1f5c6b)', film: 'linear-gradient(135deg,#e8d9b5,#8c6f52)', soft: 'linear-gradient(135deg,#f7e8e4,#c8c4d8)',
   pro: 'linear-gradient(135deg,#d8d8d8,#5b6a78)', mono: 'linear-gradient(135deg,#e6e6e6,#3a3a3a)', noir: 'linear-gradient(135deg,#8a8a8a,#000)',
   silver: 'linear-gradient(135deg,#f2f2f2,#8f9aa6)', minimal: 'linear-gradient(135deg,#777,#777)'};
-const autoNow = () => SPOT.cur && !A.faces.length ? SPOT.cur.rec.look : autoLookFor(A.scene);
+const autoNow = () => SPOT.cur && !SPOT.cur.sal && !A.faces.length ? SPOT.cur.rec.look : autoLookFor(A.scene);
 const liveStyle = () => S.style === 'auto' ? autoNow() : S.style;
 function applyLive() {
   const k = liveStyle(), L = S.style === 'minimal' ? {} : (LOOKS[k] || {}), g = n => L[n] || 0;
@@ -1397,7 +1417,7 @@ function draw() {
       if (t < 1) { const sy = y0 + (y1 - y0) * t; og.globalAlpha = .5 * (1 - t); og.fillStyle = Y; og.fillRect(x0, sy - 1, x1 - x0, 2); }
       og.globalAlpha = 1;
       // label types out
-      const full = `${sp.label.toUpperCase()}${sp.named ? '  ' + Math.round(sp.conf * 100) + '%' : ''}`, nch = Math.ceil(full.length * Math.min(1, (now - SPOT.lockAt) / 500));
+      const full = sp.sal ? 'SUBJECT' : `${sp.label.toUpperCase()}${sp.conf >= .6 ? '  ' + Math.round(sp.conf * 100) + '%' : ''}`, nch = Math.ceil(full.length * Math.min(1, (now - SPOT.lockAt) / 500));
       const txt = full.slice(0, nch), tw = og.measureText(full).width + 22, ly = y0 - 24 < 4 ? y1 + 6 : y0 - 24;
       og.shadowBlur = 0; og.fillStyle = Y; og.beginPath(); og.roundRect(x0, ly, tw, 18, 5); og.fill();
       og.fillStyle = '#000'; og.beginPath(); og.moveTo(x0 + 8, ly + 5); og.lineTo(x0 + 12, ly + 9); og.lineTo(x0 + 8, ly + 13); og.lineTo(x0 + 4, ly + 9); og.closePath(); og.fill();
