@@ -665,6 +665,16 @@ function setEV(ev) {
   else evSoft = evVal;
   AF.style.setProperty('--evy', (-evVal * 22) + 'px'); applyLive();
 }
+// tap anything = that's the subject. Tap it again to let go.
+function tapLock(p, sx, sy) {
+  const cur = SPOT.cur, inside = b => b && p.x > b.x && p.x < b.x + b.w && p.y > b.y && p.y < b.y + b.h;
+  if (cur?.user && inside(cur.box)) { SPOT.cur = null; lastHud = ''; toast('Unlocked'); return; }
+  const hit = [...SPOT.cands, ...A.faces.map(f => ({kind: 'face', label: 'Face', cat: 'person', box: f.box, conf: 1}))].filter(o => inside(o.box)).sort((a, b) => a.box.w * a.box.h - b.box.w * b.box.h)[0];
+  const q0 = unmap(sx - 60, sy - 60), q1 = unmap(sx + 60, sy + 60);  // ~120pt square on screen
+  const box = hit ? hit.box : {x: Math.min(q0.x, q1.x), y: Math.min(q0.y, q1.y), w: Math.abs(q1.x - q0.x), h: Math.abs(q1.y - q0.y)};
+  SPOT.cur = {kind: hit?.kind || 'thing', cat: hit?.cat || 'thing', label: hit?.label || '', box, conf: 1, sal: !hit, wasSal: !hit, user: true, named: true, rec: SPOT_REC[hit?.cat] || SPOT_REC.thing};
+  SPOT.lockAt = performance.now(); smooth.delete('spot'); lastHud = ''; applyLive();
+}
 function armAF() { clearTimeout(afT); clearTimeout(afHideT); afT = setTimeout(() => AF.classList.add('dim'), 1800); afHideT = setTimeout(() => { if (!evVal) AF.hidden = true; }, 5000); }
 function focusAt(x, y) {
   const r = $('#cam').getBoundingClientRect();
@@ -672,6 +682,7 @@ function focusAt(x, y) {
   const sq = AF.querySelector('.sq'); sq.style.animation = 'none'; void sq.offsetWidth; sq.style.animation = '';
   setEV(0); haptic(); armAF();
   tapPt = unmap(x - r.left, y - r.top); tapAt = performance.now();
+  tapLock(tapPt, x - r.left, y - r.top);
   if (caps.pointsOfInterest) track.applyConstraints({advanced: [{pointsOfInterest: [{x: clamp(tapPt.x, 0, 1), y: clamp(tapPt.y, 0, 1)}]}]}).catch(() => {});
 }
 v.addEventListener('pointerdown', e => { if (e.isPrimary) evDrag = {x: e.clientX, y: e.clientY, ev: evVal, moved: false}; });
@@ -731,11 +742,11 @@ function pixelStats() {
 function classify(st, faces, objs) {
   const big = faces.filter(f => f.box.h > 0.06);
   const people = objs.filter(o => o.kind === 'person');
-  if (big.length >= 2 || people.length >= 3) return 'group';
+  if (big.length >= 2 || people.filter(p => p.box.w * p.box.h > .05).length >= 3) return 'group';
   if (big.length === 1) return 'portrait';
   if (objs.some(o => PETS.has(o.kind))) return st.motion > 0.35 ? 'action' : 'pet';
   if (objs.some(o => FOOD.has(o.kind)) && !people.length) return 'food';
-  if (people.some(p => p.box.h > 0.3)) return st.motion > 0.4 ? 'action' : 'portrait';
+  if (people.some(p => p.box.h > 0.45 && p.box.w * p.box.h > .12)) return st.motion > 0.4 ? 'action' : 'portrait';
   if (st.mean < 0.16) return 'night';
   if (st.warm > 0.12 && st.top > st.bot + 0.08 && st.mean < 0.75) return 'sunset';
   if (st.horizonY != null && !objs.length) return 'landscape';
@@ -913,7 +924,7 @@ function analyze() {
   const scene = vote(classify(st, faces, objs));
   const now0 = performance.now();
   spotter(faces, objs, mirror, now0);
-  let primary = SPOT.cur && !faces.length ? {kind: SPOT.cur.sal ? 'subject' : SPOT.cur.label.toLowerCase(), box: SPOT.cur.box} : choosePrimary(faces, objs.filter(o => o.score >= COCO_MIN && (o.kind === 'person' || COCO_CAT[o.kind])));
+  let primary = SPOT.cur && (SPOT.cur.user || !faces.some(f => f.box.w > .1)) ? {kind: SPOT.cur.sal ? 'subject' : SPOT.cur.label.toLowerCase(), box: SPOT.cur.box} : choosePrimary(faces, objs.filter(o => o.score >= COCO_MIN && (o.kind === 'person' || COCO_CAT[o.kind])));
   if (tapPt && performance.now() - tapAt < 10000) {
     const m = .03, inside = [...faces.map(f => ({kind: 'face', box: f.box})), ...objs].filter(o => tapPt.x > o.box.x - m && tapPt.x < o.box.x + o.box.w + m && tapPt.y > o.box.y - m && tapPt.y < o.box.y + o.box.h + m);
     if (inside.length) primary = inside.sort((a, b) => a.box.w * a.box.h - b.box.w * b.box.h)[0];
@@ -968,7 +979,8 @@ const SPOT_REC = {
 const COCO_MIN = .68;  // detector confidence needed before we say anything
 const catOf = label => (SPOT_CATS.find(([, re]) => re.test(label.toLowerCase())) || ['thing'])[0];
 const nice = l => { l = l.split(',')[0].trim(); return l[0].toUpperCase() + l.slice(1); };
-const SPOT = {cur: null, cands: [], lockAt: 0, lostAt: 0, rival: null, rivalAt: 0, clsAt: 0, tick: 0};
+let modeAt = performance.now();
+const SPOT = {salHits: 0, salPrev: null, cur: null, cands: [], lockAt: 0, lostAt: 0, rival: null, rivalAt: 0, clsAt: 0, tick: 0};
 const iou = (a, b) => { const x0 = Math.max(a.x, b.x), y0 = Math.max(a.y, b.y), x1 = Math.min(a.x + a.w, b.x + b.w), y1 = Math.min(a.y + a.h, b.y + b.h); const I = Math.max(0, x1 - x0) * Math.max(0, y1 - y0); return I / (a.w * a.h + b.w * b.h - I || 1); };
 // colour + edge contrast against the frame: finds the "thing" even when the detector has no name for it
 function salient(mirror) {
@@ -980,7 +992,8 @@ function salient(mirror) {
     const c = Math.hypot(d[i] - mr, d[i + 1] - mg, d[i + 2] - mb) / 255;
     const e = (Math.abs(L - (d[i - 4] + d[i - 3] + d[i - 2])) + Math.abs(L - (d[i - W * 4] + d[i - W * 4 + 1] + d[i - W * 4 + 2]))) / 765;
     const cb = 1 - clamp(Math.hypot(x / W - .5, y / H - .5) * 1.3, 0, .75);
-    sal[p] = (c + e * 1.6) * cb; tot += sal[p];
+    const mx = Math.max(d[i], d[i + 1], d[i + 2]), sat = mx ? (mx - Math.min(d[i], d[i + 1], d[i + 2])) / mx : 0, glow = L > 640 ? 1 : 0;
+    sal[p] = (c + e * 1.6 + sat * .7 * (mx / 255) + glow * .9) * cb; tot += sal[p];
   }
   const mean = tot / n, th = mean * 2; let sw = 0, sx = 0, sy = 0, sxx = 0, syy = 0, cnt = 0;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const w = sal[y * W + x]; if (w > th) { const fx = x / W, fy = y / H; sw += w; sx += w * fx; sy += w * fy; sxx += w * fx * fx; syy += w * fy * fy; cnt++; } }
@@ -1019,8 +1032,19 @@ function spotter(faces, objs, mirror, now) {
   updateTracks(objs, faces);
   // confirmed = seen in 3+ detection passes with solid confidence
   const c = TRK.filter(t => t.hits >= 4 && t.conf >= COCO_MIN).map(t => ({kind: t.kind, cat: t.cat, label: nice(t.kind), box: t.box, conf: t.conf, w: SPOT_REC[t.cat].w}));
-  // nothing the detector is sure about: track "whatever stands out", but stay quiet unless the classifier is certain
-  // nothing it's sure about → show nothing (no generic "subject" boxes)
+  // people only count when they're actually the shot (big in frame) — not someone walking past the tree
+  for (let i = c.length - 1; i >= 0; i--) if (c[i].kind === 'person' && c[i].box.w * c[i].box.h < .12) c.splice(i, 1);
+  // user tapped something: that's the subject, nothing steals it
+  if (SPOT.cur?.user) { SPOT.cands = c.filter(o => iou(o.box, SPOT.cur.box) < .2); return; }
+  // nothing named with confidence → lock on whatever looks good (lights, colour, detail), silently and only once it's stable
+  if (!c.some(o => o.kind !== 'person') && !faces.some(f => f.box.w > .1)) {
+    if (SPOT.tick++ % 2 === 0) {
+      const s2 = salient(mirror);
+      if (s2 && s2.score >= .4) { SPOT.salHits = SPOT.salPrev && iou(SPOT.salPrev, s2.box) > .35 ? (SPOT.salHits || 0) + 1 : 0; SPOT.salPrev = s2.box;
+        if (SPOT.salHits >= 2 || SPOT.cur?.sal) c.push({kind: 'thing', cat: 'thing', label: '', box: s2.box, conf: s2.score, w: SPOT_REC.thing.w * .9, sal: true}); }
+      else SPOT.salHits = 0;
+    } else if (SPOT.cur?.sal) c.push({...SPOT.cur});
+  }
   const score = o => o.w * Math.sqrt(o.box.w * o.box.h) * (1.2 - Math.min(1, Math.hypot(o.box.x + o.box.w / 2 - .5, o.box.y + o.box.h / 2 - .5))) * (o.conf || .5);
   c.forEach(o => o.s = score(o));
   SPOT.cands = c.filter(o => !o.sal);
@@ -1193,8 +1217,9 @@ function toggleHunt() {
 function huntMsg(m) { if (m !== HUNT.msg) { HUNT.msg = m; lastHud = ''; } }
 // Auto Shot targets only things it's sure of: faces, or a confirmed, named object
 function huntTarget() {
-  if (A.faces.length) return {box: A.primary.box, name: A.faces.length > 1 ? `${A.faces.length} people` : 'Portrait', fill: A.faces.length > 1 ? .55 : .5};
-  const sp = SPOT.cur; if (sp && !sp.sal && sp.conf >= .6) return {box: sp.box, name: sp.label, fill: sp.rec?.fill || .55};
+  if (A.faces.some(f => f.box.w > .1) && !SPOT.cur?.user) return {box: A.primary.box, name: A.faces.length > 1 ? `${A.faces.length} people` : 'Portrait', fill: A.faces.length > 1 ? .55 : .5};
+  const sp = SPOT.cur; if (sp?.user) return {box: sp.box, name: sp.label || 'Your pick', fill: .55};
+  if (sp && !sp.sal && sp.conf >= .6) return {box: sp.box, name: sp.label, fill: sp.rec?.fill || .55};
   return null;
 }
 // the locked square sits in the clear part of the viewfinder
@@ -1256,7 +1281,7 @@ function sceneLine() {
   if (A.stats && ((A.stats.hi > .02 && A.stats.lo > .04) || A.scene === 'sunset')) tags.push('<i>HDR</i>');
   if (A.scene === 'night' || mode === 'night') tags.push('<i>NIGHT</i>');
   if (AIM.lock) tags.push('<i class="y">ALIGNED</i>');
-  let what = p?.kind === 'faces' ? `${A.faces.length} faces` : p?.kind === 'face' ? 'Face' : p ? p.kind[0].toUpperCase() + p.kind.slice(1) : '';
+  let what = p?.kind === 'subject' ? '' : p?.kind === 'faces' ? `${A.faces.length} faces` : p?.kind === 'face' ? 'Face' : p ? p.kind[0].toUpperCase() + p.kind.slice(1) : '';
   const CN = {car: 'Automotive', moto: 'Motorsport', plane: 'Aviation', boat: 'Marine', train: 'Rail', building: 'Architecture', flower: 'Nature', landscape: 'Landscape', food: 'Food', pet: 'Animal', tech: 'Product', style: 'Product'};
   if (SPOT.cur && !SPOT.cur.sal && !A.faces.length && S.spot && CN[SPOT.cur.cat] && mode === 'auto') what = SPOT.cur.label;
   const name = mode === 'auto' ? (SPOT.cur && !SPOT.cur.sal && !A.faces.length && S.spot && CN[SPOT.cur.cat] ? CN[SPOT.cur.cat] : SCENE[A.scene]) : MODES.find(m => m[0] === mode)[1][0] + MODES.find(m => m[0] === mode)[1].slice(1).toLowerCase();
@@ -1271,17 +1296,18 @@ function renderHUD(g) {
   if (capturing && A.night) text = 'Hold still';
   else if (mode === 'pro' && !rec) text = HUNT.on ? HUNT.msg : 'Tap the shutter — it finds, frames & shoots';
   else if (FR.msg && FR.st !== 'idle') text = FR.msg;
+  else if (mode === 'auto' && !rec && !AP.on) text = SPOT.cur?.user ? 'Locked · tap it again to unlock' : performance.now() - modeAt < 5000 ? 'Tap anything to lock on it' : '';
   else if (FR.st === 'idle' && !rec && !A.primary && performance.now() - (FR.hintAt ||= performance.now()) < 6000 && mode !== 'video') text = 'Tap ✦ to scan a new scene';
   else if (!rec && S.guide && g && g.id !== 'ready' && FR.st === 'idle') { text = g.text; icon = g.icon; }
   else if (!rec && AP.on) text = apText();
   const sc = sceneLine(), ck = AP.on && !rec ? STEPS.map(x => D.done.has(x) ? 1 : 0).join('') : '';
   const now1 = performance.now(), sp = SPOT.cur, pf = sp ? proFrame(mapper(), ov.clientWidth, ov.clientHeight) : null, pfz = pf ? Math.round(pf.target * 10) / 10 : 0;
-  const key = [text, icon, sc.t, sc.tags, sc.trk, sug?.lens, AP.on, idea?.[0], ck, !!rec, sp?.label, sp?.cat, sp ? Math.round(sp.conf * 20) : '', pfz, S.style, sp && now1 - SPOT.lockAt > 5000, FR.st, HUNT.on].join('|');
+  const key = [text, icon, !!sp?.user, mode, sc.t, sc.tags, sc.trk, sug?.lens, AP.on, idea?.[0], ck, !!rec, sp?.label, sp?.cat, sp ? Math.round(sp.conf * 20) : '', pfz, S.style, sp && now1 - SPOT.lockAt > 5000, FR.st, HUNT.on].join('|');
   if (key !== lastHud) {
     lastHud = key;
-    const quiet = HUNT.on && mode === 'pro';
-    $('#scene').hidden = !A.stats || rec || quiet; $('#sceneT').textContent = sc.t; $('#sceneTags').innerHTML = sc.tags; $('#scene').classList.toggle('trk', sc.trk);
-    const showSpot = !!sp && !sp.sal && S.spot && !rec && FR.st === 'idle' && !HUNT.on && mode !== 'pro';
+    const quiet = HUNT.on && mode === 'pro', simple = mode === 'auto';
+    $('#scene').hidden = !A.stats || rec || quiet || (simple && sc.t === 'Scene' && !sc.tags); $('#sceneT').textContent = sc.t; $('#sceneTags').innerHTML = sc.tags; $('#scene').classList.toggle('trk', sc.trk);
+    const showSpot = !simple && !!sp && !sp.sal && S.spot && !rec && FR.st === 'idle' && !HUNT.on && mode !== 'pro';
     $('#spot').hidden = !showSpot;
     if (showSpot) {
       $('#spot').classList.toggle('mini', now1 - SPOT.lockAt > 5000);
@@ -1293,10 +1319,10 @@ function renderHUD(g) {
       $('#spotLook').disabled = using; $('#spotLook').style.setProperty('--sw', SW[lk] || SW.natural);
       $('#spotLook').querySelector('span').textContent = using ? `${styleName(lk)} on` : `Try ${styleName(lk)}`;
     }
-    const showSug = sug && !AP.on && !rec && S.guide && !showSpot && FR.st === 'idle';
+    const showSug = !simple && sug && !AP.on && !rec && S.guide && !showSpot && FR.st === 'idle';
     $('#sug').hidden = !showSug;
     if (showSug) $('#sugT').innerHTML = `<b>${fmtZ(sug.lens === 'uw' ? .5 : sug.lens === 'tele' ? TELE : 1)}×</b> ${esc(sug.text)}`;
-    $('#idea').hidden = !idea || !S.guide || rec || AP.on || !!showSug || showSpot || FR.st !== 'idle'; if (idea) $('#ideaT').textContent = idea[1];
+    $('#idea').hidden = simple || !idea || !S.guide || rec || AP.on || !!showSug || showSpot || FR.st !== 'idle'; if (idea) $('#ideaT').textContent = idea[1];
     $('#checks').hidden = !ck;
     if (ck) { const nx = STEPS.find(x => !D.done.has(x)); $('#checks').innerHTML = STEPS.map(x => `<span class="ck${D.done.has(x) ? ' d' : ''}${x === nx ? ' now' : ''}"><i></i>${x === 'Framing' ? 'Frame' : x}</span>`).join(''); }
     const h = $('#hint'); h.classList.toggle('on', !!text);
@@ -1480,14 +1506,16 @@ function draw() {
       if (t < 1) { const sy = y0 + (y1 - y0) * t; og.globalAlpha = .5 * (1 - t); og.fillStyle = Y; og.fillRect(x0, sy - 1, x1 - x0, 2); }
       og.globalAlpha = 1;
       // label types out
-      const full = sp.sal ? 'SUBJECT' : `${sp.label.toUpperCase()}${sp.conf >= .6 ? '  ' + Math.round(sp.conf * 100) + '%' : ''}`, nch = Math.ceil(full.length * Math.min(1, (now - SPOT.lockAt) / 500));
+      const full = sp.user ? 'LOCKED' : sp.sal ? '' : `${sp.label.toUpperCase()}${sp.conf >= .6 ? '  ' + Math.round(sp.conf * 100) + '%' : ''}`, nch = Math.ceil(full.length * Math.min(1, (now - SPOT.lockAt) / 500));
       const txt = full.slice(0, nch), tw = og.measureText(full).width + 22, ly = y0 - 24 < 4 ? y1 + 6 : y0 - 24;
+      if (full) {
       og.shadowBlur = 0; og.fillStyle = Y; og.beginPath(); og.roundRect(x0, ly, tw, 18, 5); og.fill();
       og.fillStyle = '#000'; og.beginPath(); og.moveTo(x0 + 8, ly + 5); og.lineTo(x0 + 12, ly + 9); og.lineTo(x0 + 8, ly + 13); og.lineTo(x0 + 4, ly + 9); og.closePath(); og.fill();
       og.fillText(txt, x0 + 16, ly + 12.5); og.shadowBlur = LITE ? 0 : 5;
+      }
       // pro frame preview: what the shot looks like at the recommended zoom
       const pf = proFrame(P, W, H);
-      if (pf && t >= 1 && FR.st === 'idle' && !HUNT.on && Math.abs(pf.target - curFactor()) / curFactor() > .15 && pf.m > 1) {
+      if (pf && t >= 1 && FR.st === 'idle' && !HUNT.on && mode !== 'auto' && !sp.user && Math.abs(pf.target - curFactor()) / curFactor() > .15 && pf.m > 1) {
         og.globalAlpha = .9; og.strokeStyle = 'rgba(255,255,255,.85)'; og.lineWidth = 1.2; og.setLineDash([4, 5]);
         og.beginPath(); og.roundRect(pf.x, pf.y, pf.w, pf.h, 6); og.stroke(); og.setLineDash([]);
         const tag = `${fmtZ(pf.target)}× FRAME`; og.fillStyle = 'rgba(0,0,0,.5)'; const tw2 = og.measureText(tag).width + 12;
@@ -1509,7 +1537,7 @@ function draw() {
       og.restore();
     }
   }
-  if (S.aim && FR.st === 'idle' && !HUNT.on) {
+  if (S.aim && FR.st === 'idle' && !HUNT.on && mode !== 'auto') {
     const c = A.comp, on = !!(c.target && c.center && A.primary && !rec);
     const lerp = (a, b, k) => a ? {x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k} : {...b};
     if (on) { AIM.t = lerp(AIM.t, c.target, .16); AIM.c = lerp(AIM.c, c.center, .3); }
@@ -2507,7 +2535,7 @@ function setMode(m) {
   if (rec || m === mode) return;
   if (FR.st !== 'idle') frReset();
   if (HUNT.on) toggleHunt();
-  mode = m; haptic();
+  mode = m; haptic(); if (SPOT.cur?.user) SPOT.cur = null; modeAt = performance.now();
   $('#shutter').classList.toggle('pro', m === 'pro');
   $('#modes').querySelectorAll('.mode').forEach(b => { const on = b.dataset.m === m; b.classList.toggle('cur', on); b.setAttribute('aria-selected', on); if (on) centerMode(b, true); });
   $('#shutter').classList.toggle('video', m === 'video'); $('#shutter').setAttribute('aria-label', m === 'video' ? 'Record video' : 'Take photo');
