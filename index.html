@@ -167,49 +167,67 @@ input[type=range]{width:100%;accent-color:var(--y);height:30px}
 .howto b{color:#fff}
 
 /* editor */
-.ed .stage{flex:1;height:auto;min-height:0}
-.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transition:opacity .12s}
-.tabs{display:flex;justify-content:center;gap:4px;padding:10px 12px 6px}
-.tabs button{min-height:36px;padding:0 14px;border-radius:18px;font-size:14px;font-weight:600;color:rgba(255,255,255,.6)}
-.tabs button.cur{background:#2a2a2d;color:#fff}
-.panel{height:196px;padding:4px 0 calc(var(--sb) + 8px);flex:none}
-.panel.scroll{overflow-y:auto;height:min(46vh,360px)}
-.tiles{display:flex;gap:10px;overflow-x:auto;padding:4px 14px 8px;scrollbar-width:none;scroll-snap-type:x proximity}
+.ed{background:#000}
+.ed .bar{min-height:50px}
+.ed .bar h2{font-size:15px;color:rgba(255,255,255,.85)}
+.ed .stage{flex:1;height:auto;min-height:0;background:#000}
+.ed .stage canvas,.ed .stage img{position:absolute;left:18px;top:10px;width:calc(100% - 36px);height:calc(100% - 20px);object-fit:contain}
+.stage canvas{transition:opacity .12s;filter:drop-shadow(0 6px 24px rgba(0,0,0,.6))}
+.tabs{display:flex;justify-content:center;margin:10px auto 6px;padding:4px;gap:2px;border-radius:24px;background:#1c1c1e;width:max-content}
+.tabs button{min-height:38px;padding:0 17px;border-radius:20px;font-size:15px;font-weight:500;color:rgba(255,255,255,.62);transition:background .25s,color .25s}
+.tabs button.cur{background:#3a3a3c;color:#fff;font-weight:600}
+.panel{min-height:186px;padding:6px 0 4px;flex:none}
+.panel.scroll{overflow-y:auto;height:min(40vh,320px)}
+.tiles{display:flex;gap:12px;overflow-x:auto;padding:6px 16px 8px;scrollbar-width:none;scroll-snap-type:x proximity}
 .tiles::-webkit-scrollbar,.dials::-webkit-scrollbar,.chips::-webkit-scrollbar{display:none}
-.tile{flex:none;width:76px;display:grid;gap:5px;justify-items:center;scroll-snap-align:start}
-.tile img{width:76px;height:96px;object-fit:cover;border-radius:10px;border:2px solid transparent;display:block}
-.tile span{font-size:11px;font-weight:600;color:rgba(255,255,255,.7);white-space:nowrap;max-width:84px;overflow:hidden;text-overflow:ellipsis}
-.tile.cur img{border-color:var(--y)}.tile.cur span{color:var(--y)}
-.srow{display:grid;grid-template-columns:auto 1fr 34px;align-items:center;gap:12px;padding:6px 18px;font-size:14px;color:rgba(255,255,255,.75)}
+.tile{flex:none;width:82px;display:grid;gap:8px;justify-items:center;scroll-snap-align:center}
+.tile img{width:82px;height:106px;object-fit:cover;border-radius:12px;outline:2.5px solid transparent;outline-offset:2px;display:block;transition:outline-color .2s,transform .25s cubic-bezier(.3,1.4,.5,1)}
+.tile span{font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.55);white-space:nowrap;max-width:92px;overflow:hidden;text-overflow:ellipsis}
+.tile.cur img{outline-color:var(--y);transform:scale(1.04)}.tile.cur span{color:var(--y)}
+.ftiles .tile img{object-fit:contain;background:#151517;padding:6px}
+.srow{display:grid;grid-template-columns:auto 1fr 34px;align-items:center;gap:12px;padding:6px 20px;font-size:14px;color:rgba(255,255,255,.7)}
 .srow output{text-align:right;font-variant-numeric:tabular-nums}
-.adjhead{display:flex;align-items:center;gap:10px;padding:2px 18px;font-size:14px;font-weight:600}
+.adjhead{display:flex;align-items:center;gap:10px;padding:2px 20px;font-size:14px;font-weight:600}
 .adjhead b{color:var(--y);font-variant-numeric:tabular-nums;min-width:36px}
-.autob{margin-left:auto;font-size:13px;font-weight:600;color:var(--ai);min-height:36px}
-.autob:disabled{opacity:.35}
-#adjR{display:block;width:calc(100% - 36px);margin:0 18px}
+.autob{margin-left:auto;font-size:13px;font-weight:600;color:var(--y);min-height:36px}
+.autob:disabled{opacity:.3}
+#adjR{display:block;width:calc(100% - 40px);margin:0 20px}
 .dials{display:flex;gap:6px;overflow-x:auto;padding:6px 14px;scrollbar-width:none}
-.dial{flex:none;width:64px;display:grid;justify-items:center;gap:2px;position:relative}
-.dial svg{width:44px;height:44px}
-.dial circle{fill:none;stroke-width:3}
-.dial .t{stroke:rgba(255,255,255,.14)}
-.dial .v{stroke:rgba(255,255,255,.55);stroke-linecap:round;transform-origin:50% 50%;transform-box:fill-box}
-.dial.mine .v{stroke:var(--ai)}
-.dial.cur .v{stroke:var(--y)}.dial.cur .t{stroke:rgba(255,214,10,.25)}
-.dial b{position:absolute;top:13px;font-size:11px;font-variant-numeric:tabular-nums}
-.dial span{font-size:10px;font-weight:600;color:rgba(255,255,255,.65);white-space:nowrap}
+.dial{flex:none;width:64px;display:grid;justify-items:center;gap:3px;position:relative}
+.dial svg{width:46px;height:46px}
+.dial circle{fill:none;stroke-width:2.6}
+.dial .t{stroke:rgba(255,255,255,.13)}
+.dial .v{stroke:rgba(255,255,255,.5);stroke-linecap:round;transform-origin:50% 50%;transform-box:fill-box}
+.dial.mine .v{stroke:#fff}
+.dial.cur .v{stroke:var(--y)}.dial.cur .t{stroke:rgba(255,214,10,.22)}
+.dial b{position:absolute;top:14px;font-size:11px;font-variant-numeric:tabular-nums}
+.dial span{font-size:10px;font-weight:600;color:rgba(255,255,255,.6);white-space:nowrap}
 .dial.cur span{color:var(--y)}
-.chips{display:flex;gap:8px;overflow-x:auto;padding:6px 14px;scrollbar-width:none;align-items:center}
-.chipb{flex:none;min-height:36px;padding:0 14px;border-radius:18px;background:#1f1f22;font-size:13px;font-weight:600}
-.chipb.cur{background:var(--y);color:#000}
-.sw2{flex:none;width:34px;height:34px;border-radius:50%;border:2px solid #333}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:5px 16px;scrollbar-width:none;align-items:center}
+.chips.in{padding:0;overflow:visible;flex:none}
+.sep{flex:none;width:1px;height:22px;background:rgba(255,255,255,.15);margin:0 4px}
+.chipb{flex:none;min-height:34px;padding:0 13px;border-radius:17px;background:#1c1c1e;font-size:13px;font-weight:600;color:rgba(255,255,255,.8)}
+.chipb.cur{background:#fff;color:#000}
+.sw2{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid #3a3a3c}
 .sw2.cur{border-color:var(--y)}
-.tog{flex:none;display:flex;align-items:center;gap:8px;min-height:36px;padding:0 14px;border-radius:18px;background:#1f1f22;font-size:13px;font-weight:600}
-.tog input{accent-color:var(--y);width:18px;height:18px;margin:0}
-.tog:has(input:disabled){opacity:.4}
-
+.tog{flex:none;display:flex;align-items:center;gap:8px;min-height:34px;padding:0 13px;border-radius:17px;background:#1c1c1e;font-size:13px;font-weight:600}
+.tog input{accent-color:var(--y);width:17px;height:17px;margin:0}
+.tog:has(input:disabled){opacity:.35}
+.camname{flex:none;display:flex;align-items:center;gap:8px;min-height:34px;padding:0 6px 0 13px;border-radius:17px;background:#1c1c1e;font-size:13px;font-weight:600;color:rgba(255,255,255,.6)}
+.camname input{width:128px;background:none;border:0;color:#fff;font:600 13px -apple-system,system-ui,sans-serif;outline:none;-webkit-user-select:text;user-select:text}
+.actbar{display:grid;grid-template-columns:1fr auto auto 1fr;align-items:center;gap:14px;padding:6px 22px calc(var(--sb) + 12px)}
+.delp,.savep{min-height:50px;border-radius:25px;font-size:16px;font-weight:600}
+.delp{background:#1c1c1e;max-width:150px}
+.savep{background:var(--y);color:#000;display:flex;align-items:center;justify-content:center;gap:7px;justify-self:end;width:100%;max-width:150px}
+.savep svg{width:19px;height:19px}
+.ur{width:44px;height:44px;display:grid;place-items:center}
+.ur svg{width:24px;height:24px}
+.ur:disabled{opacity:.28}
+.exif{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px}
+.exif span{color:rgba(255,255,255,.5)}
 /* feel */
-.ib,.lens,.thumb,.flip,.abtn,.lkbtn,.chipb,.tile,.dial,.tabs button,.cta,.tbtn,.actions button{transition:transform .18s cubic-bezier(.3,1.3,.5,1),background .2s,color .2s,opacity .2s}
-.ib:active,.lens:active,.thumb:active,.flip:active,.abtn:active,.lkbtn:active,.chipb:active,.tile:active,.cta:active,.actions button:active{transform:scale(.92)}
+.ib,.lens,.thumb,.flip,.abtn,.lkbtn,.chipb,.tile,.dial,.cta,.tbtn,.savep,.delp,.ur{transition:transform .18s cubic-bezier(.3,1.3,.5,1),background .2s,color .2s,opacity .2s}
+.ib:active,.lens:active,.thumb:active,.flip:active,.abtn:active,.lkbtn:active,.chipb:active,.tile:active,.cta:active,.savep:active,.delp:active,.ur:active{transform:scale(.92)}
 .thumb.pop{animation:pop .45s cubic-bezier(.3,1.5,.5,1)}
 @keyframes pop{0%{transform:scale(.6)}100%{transform:scale(1)}}
 .sheet{animation:up .38s cubic-bezier(.2,.9,.25,1)}
@@ -305,7 +323,7 @@ input[type=range]{width:100%;accent-color:var(--y);height:30px}
 
 <!-- REVIEW / EDITOR -->
 <section id="review" class="sheet ed" hidden>
-  <div class="bar"><button class="tbtn" id="revClose">Done</button><h2 id="revTitle">Photo</h2><button class="tbtn" id="revSave">Save</button></div>
+  <div class="bar"><button class="tbtn" id="revClose" aria-label="Done">Done</button><h2 id="revTitle">Photo</h2><button class="tbtn" id="revShare" aria-label="Share"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button></div>
   <div class="stage" id="stage">
     <canvas id="cvA" aria-label="Edited photo"></canvas>
     <img id="imgB" class="before" alt="Original photo">
@@ -315,7 +333,7 @@ input[type=range]{width:100%;accent-color:var(--y);height:30px}
     <div class="busy" id="revBusy" hidden>Saving full resolution…</div>
   </div>
   <div class="tabs" id="tabs" role="tablist">
-    <button data-t="style" role="tab">Styles</button><button data-t="adjust" role="tab">Adjust</button><button data-t="frame" role="tab">Frame</button><button data-t="info" role="tab">Info</button>
+    <button data-t="style" role="tab">Looks</button><button data-t="adjust" role="tab">Adjust</button><button data-t="frame" role="tab">Frames</button><button data-t="info" role="tab">Info</button>
   </div>
   <div class="panel" id="pStyle">
     <div class="tiles" id="styles"></div>
@@ -327,10 +345,10 @@ input[type=range]{width:100%;accent-color:var(--y);height:30px}
     <div class="dials" id="dials"></div>
   </div>
   <div class="panel" id="pFrame" hidden>
-    <div class="chips" id="frames"></div>
-    <div class="chips" id="aspects"></div>
-    <div class="chips" id="fcolors"></div>
+    <div class="tiles ftiles" id="frames"></div>
+    <div class="chips"><span id="aspects" class="chips in"></span><i class="sep"></i><span id="fcolors" class="chips in"></span></div>
     <div class="chips">
+      <label class="camname" id="camRow" hidden>Camera<input id="camIn" maxlength="32" placeholder="iPhone 16 Pro" autocomplete="off"></label>
       <label class="tog"><input type="checkbox" id="oStr"><span>Straighten</span></label>
       <label class="tog"><input type="checkbox" id="oCrop"><span>Smart crop</span></label>
     </div>
@@ -338,9 +356,15 @@ input[type=range]{width:100%;accent-color:var(--y);height:30px}
   <div class="panel scroll" id="pInfo" hidden>
     <div class="pad" style="padding-top:4px">
       <div class="card" id="scoreCard"></div>
+      <div class="card" id="exifCard" hidden></div>
       <div class="card" id="altCard" hidden></div>
-      <div class="actions"><button class="pri" id="revSave2">Save to Photos</button><button class="del" id="revDel">Delete</button></div>
     </div>
+  </div>
+  <div class="actbar" id="actbar">
+    <button class="delp" id="revDel">Delete</button>
+    <button class="ur" id="undo" aria-label="Undo" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+    <button class="ur" id="redo" aria-label="Redo" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
+    <button class="savep" id="revSave"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Save</button>
   </div>
 </section>
 
@@ -1255,10 +1279,70 @@ function renderLook(src, look, meta) {
 }
 
 // ---------- frames: borders, caption card, blur backdrop, film, instant ----------
-const FRAMES = [['none', 'None'], ['clean', 'Border'], ['card', 'Caption'], ['blur', 'Backdrop'], ['film', 'Film'], ['instant', 'Instant']];
+const FRAMES = [['none', 'None'], ['exif', 'Shot on'], ['darkroom', 'Darkroom'], ['museum', 'Museum'], ['clean', 'Border'], ['card', 'Caption'], ['blur', 'Backdrop'], ['film', 'Film'], ['instant', 'Instant']];
 const ASPECTS = [['orig', 'Original'], ['1:1', '1:1'], ['4:5', '4:5'], ['9:16', '9:16'], ['3:2', '3:2']];
 const FCOLORS = [['white', '#fff'], ['black', '#000'], ['auto', null]];
 const LENS_NAME = {uw: 'Ultra Wide 0.5×', wide: 'Main 1×', tele: 'Telephoto'};
+// camera name + specs for the "Shot on" frame. Real EXIF for imported photos; lens specs only where they're known.
+const UA_DEV = /iPhone/.test(navigator.userAgent) ? 'iPhone' : /iPad/.test(navigator.userAgent) ? 'iPad' : /Android/.test(navigator.userAgent) ? 'Android' : 'Camera';
+const camName = meta => meta.exif?.model || S.cam || UA_DEV;
+const camBrand = meta => { const m = meta.exif?.make || (/iPhone|iPad/i.test(camName(meta)) ? 'Apple' : ''); return /^apple$/i.test(m) && !/iPhone|iPad/i.test(camName(meta)) ? '' : m; };
+const PRO_LENS = {uw: [13, 2.2], wide: [24, 1.78], tele: [120, 2.8]};
+function camSpecs(meta) {
+  const e = meta.exif, out = [];
+  if (e) {
+    if (e.mm) out.push(Math.round(e.mm) + 'mm');
+    if (e.f) out.push('f/' + (+e.f.toFixed(2)));
+    if (e.t) out.push(e.t >= 1 ? e.t + 's' : '1/' + Math.round(1 / e.t) + 's');
+    if (e.iso) out.push('ISO' + e.iso);
+  } else if (meta.lens && /1[56] Pro/i.test(camName(meta))) {
+    const [mm, f] = PRO_LENS[meta.lens] || []; if (mm) { out.push(Math.round(mm * (meta.zoom || 1)) + 'mm'); if ((meta.zoom || 1) < 1.05) out.push('f/' + f); }
+  }
+  return out;
+}
+// tiny EXIF reader (JPEG): make, model, lens, focal, aperture, shutter, ISO, date
+async function readExif(file) {
+  try {
+    const buf = await file.slice(0, 256 * 1024).arrayBuffer(), d = new DataView(buf);
+    if (d.getUint16(0) !== 0xFFD8) return null;
+    let p = 2;
+    while (p + 4 < d.byteLength) {
+      const mk = d.getUint16(p), len = d.getUint16(p + 2);
+      if (mk === 0xFFE1 && d.getUint32(p + 4) === 0x45786966) {
+        const t = p + 10, le = d.getUint16(t) === 0x4949, u16 = o => d.getUint16(t + o, le), u32 = o => d.getUint32(t + o, le);
+        const ifd = o => { const n = u16(o), m = {}; for (let i = 0; i < n; i++) { const e = o + 2 + i * 12; m[u16(e)] = [u16(e + 2), u32(e + 4), e + 8]; } return m; };
+        const val = ([type, cnt, vo]) => {
+          const off = (type === 2 ? cnt : type === 3 ? 2 * cnt : type === 5 ? 8 * cnt : 4 * cnt) > 4 ? u32(vo) : vo - 0;
+          if (type === 2) { let s2 = ''; for (let i = 0; i < cnt - 1; i++) s2 += String.fromCharCode(d.getUint8(t + off + i)); return s2.trim(); }
+          if (type === 3) return u16(off); if (type === 4) return u32(off);
+          if (type === 5) { const a = u32(off), b = u32(off + 4); return b ? a / b : 0; }
+          return null;
+        };
+        const i0 = ifd(u32(4)), g = (m, k) => m[k] ? val(m[k]) : null;
+        const ex = i0[0x8769] ? ifd(val(i0[0x8769])) : {};
+        const r = {make: g(i0, 0x10F), model: g(i0, 0x110), lens: g(ex, 0xA434), mm: g(ex, 0xA405) || g(ex, 0x920A), f: g(ex, 0x829D), t: g(ex, 0x829A), iso: g(ex, 0x8827), date: g(ex, 0x9003)};
+        if (r.model && r.make && r.model.startsWith(r.make)) r.model = r.model.slice(r.make.length).trim();
+        return Object.values(r).some(x => x) ? r : null;
+      }
+      if ((mk & 0xFF00) !== 0xFF00) break;
+      p += 2 + len;
+    }
+  } catch {}
+  return null;
+}
+function roughEdge(g, x, y, w, h, base, seed) {
+  // the ragged black edge of a film carrier: a jagged inner outline, filled black against the photo border
+  let r = seed >>> 0 || 1; const rnd = () => ((r = (r * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const step = Math.max(2, base * .55), pts = [];
+  let off = base;
+  const walk = () => { off += (rnd() - .5) * base * .7; off = clamp(off, base * .5, base * 1.5); return off + (rnd() < .03 ? rnd() * base * .8 : 0); };
+  for (let i = 0; i <= w; i += step) pts.push([x + i, y + walk()]);
+  for (let i = 0; i <= h; i += step) pts.push([x + w - walk(), y + i]);
+  for (let i = w; i >= 0; i -= step) pts.push([x + i, y + h - walk()]);
+  for (let i = h; i >= 0; i -= step) pts.push([x + walk(), y + i]);
+  g.beginPath(); g.rect(x, y, w, h); g.moveTo(...pts[0]); for (const q of pts) g.lineTo(...q); g.closePath();
+  g.fillStyle = '#050505'; g.fill('evenodd');
+}
 function avgColor(c) {
   const t = document.createElement('canvas'); t.width = t.height = 1; const g = t.getContext('2d'); g.drawImage(c, 0, 0, 1, 1);
   const [r, gg, b] = g.getImageData(0, 0, 1, 1).data, m = (r + gg + b) / 3;
@@ -1277,13 +1361,13 @@ function frameIt(img, fr, meta, score) {
     const o = document.createElement('canvas'); o.width = w | 0; o.height = h | 0; o.getContext('2d').drawImage(img, sx, sy, w, h, 0, 0, o.width, o.height); return o;
   }
   const S0 = Math.min(img.width, img.height);
-  const pads = {clean: [.05, .05, .05], card: [.05, .05, .17], blur: [.09, .09, .09], film: [.03, .1, .1], instant: [.06, .06, .24]}[type];
+  const pads = {clean: [.05, .05, .05], card: [.05, .05, .17], blur: [.09, .09, .09], film: [.03, .1, .1], instant: [.06, .06, .24], exif: [.035, .035, .2], darkroom: [.075, .075, .075], museum: [.12, .11, .2]}[type];
   let W = img.width + 2 * pads[0] * S0, H = img.height + (pads[1] + pads[2]) * S0;
   const A = aspectOf(asp, img);
   if (asp !== 'orig') { if (W / H < A) W = H * A; else H = W / A; }
   const o = document.createElement('canvas'); o.width = Math.round(W); o.height = Math.round(H);
   const g = o.getContext('2d');
-  const col = type === 'film' ? '#0b0b0b' : fr.color === 'auto' ? avgColor(img) : fr.color === 'black' ? '#000' : '#fff';
+  const col = type === 'film' || type === 'darkroom' ? '#000' : fr.color === 'auto' ? avgColor(img) : fr.color === 'black' ? '#000' : '#fff';
   const ink = type === 'film' ? '#F2A33A' : fr.color === 'black' ? '#fff' : fr.color === 'auto' ? 'rgba(0,0,0,.78)' : '#111';
   if (type === 'blur') {
     g.filter = 'none'; g.drawImage(img, 0, 0, o.width, o.height);
@@ -1300,6 +1384,14 @@ function frameIt(img, fr, meta, score) {
     const r = S0 * .025; g.save(); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = S0 * .04; g.shadowOffsetY = S0 * .012;
     rr(g, ix, iy, iw, ih, r); g.fillStyle = '#000'; g.fill(); g.restore();
     g.save(); rr(g, ix, iy, iw, ih, r); g.clip(); g.drawImage(img, ix, iy, iw, ih); g.restore();
+  } else if (type === 'darkroom') {
+    const bw = S0 * .014; g.fillStyle = '#f4f2ee'; g.fillRect(ix - bw, iy - bw, iw + 2 * bw, ih + 2 * bw);
+    g.drawImage(img, ix, iy, iw, ih);
+    roughEdge(g, ix, iy, iw, ih, S0 * .011, parseInt(meta.id || 'lumen', 36) || 7);
+  } else if (type === 'museum') {
+    g.drawImage(img, ix, iy, iw, ih);
+    const k = S0 * .016; g.strokeStyle = fr.color === 'black' ? 'rgba(255,255,255,.22)' : 'rgba(0,0,0,.2)'; g.lineWidth = Math.max(1, S0 * .0018);
+    g.strokeRect(ix - k, iy - k, iw + 2 * k, ih + 2 * k);
   } else g.drawImage(img, ix, iy, iw, ih);
   const date = new Date(meta.date || Date.now());
   const ds = date.toLocaleDateString([], {year: 'numeric', month: 'short', day: 'numeric'});
@@ -1310,9 +1402,27 @@ function frameIt(img, fr, meta, score) {
     g.font = font(700, fs); g.textAlign = 'left'; g.fillText('Lumen', x0, by + band * .38);
     g.globalAlpha = .6; g.font = font(400, fs * .68); g.fillText(`${SCENE[meta.scene] || 'Photo'} · ${ds}`, x0, by + band * .64);
     g.globalAlpha = 1; g.textAlign = 'right'; g.font = font(600, fs * .78);
-    g.fillText(LENS_NAME[meta.lens] || 'iPhone', x1, by + band * .38);
+    g.fillText(camName(meta), x1, by + band * .38);
     g.globalAlpha = .6; g.font = font(400, fs * .68);
-    g.fillText(score ? `Score ${Math.round(score * 100)} · ${meta.zoom > 1.05 ? meta.zoom.toFixed(1) + '× zoom' : 'Shot on iPhone'}` : 'Shot on iPhone', x1, by + band * .64);
+    g.fillText([camSpecs(meta).slice(0, 2).join(' '), LENS_NAME[meta.lens]].filter(Boolean)[0] || ds, x1, by + band * .64);
+    g.globalAlpha = 1;
+  }
+  if (type === 'exif') {
+    const by = iy + ih, band = o.height - by, fs = band * .17, cx = o.width / 2, y1 = by + band * .43;
+    const parts = [['Shot on ', 400, .55], [camName(meta), 700, .95]];
+    const br = camBrand(meta); if (br) parts.push(['  ' + br, 400, .55]);
+    g.textBaseline = 'middle'; g.textAlign = 'left';
+    let tw = 0; for (const [t, w] of parts) { g.font = font(w, fs); tw += g.measureText(t).width; }
+    let x = cx - tw / 2;
+    for (const [t, w, a] of parts) { g.font = font(w, fs); g.fillStyle = ink; g.globalAlpha = a; g.fillText(t, x, y1); x += g.measureText(t).width; }
+    const sp = camSpecs(meta); g.globalAlpha = .45; g.textAlign = 'center'; g.font = font(400, fs * .66);
+    g.fillText(sp.length ? sp.join('    ') : ds, cx, by + band * .7); g.globalAlpha = 1;
+  }
+  if (type === 'museum') {
+    const by = iy + ih, band = o.height - by;
+    g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.globalAlpha = .75; g.font = `italic 400 ${band * .15}px "Iowan Old Style","Palatino","Georgia",serif`;
+    g.fillText(`${SCENE[meta.scene] && meta.scene !== 'general' ? SCENE[meta.scene] : 'Untitled'}, ${date.getFullYear()}`, o.width / 2, by + band * .5);
     g.globalAlpha = 1;
   }
   if (type === 'film') {
@@ -1389,10 +1499,11 @@ async function openReview(it) {
   const vid = it.type === 'video';
   $('#revTitle').textContent = vid ? 'Video' : new Date(it.date).toLocaleString([], {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'});
   $('#revVid').hidden = !vid; $('#cvA').hidden = $('#imgB').hidden = vid;
-  $('#tabs').hidden = vid; document.querySelectorAll('.panel').forEach(p => p.hidden = true);
+  $('#tabs').hidden = vid; $('#undo').hidden = $('#redo').hidden = vid; document.querySelectorAll('.panel').forEach(p => p.hidden = true);
   $('#handle').hidden = $('#lblA').hidden = $('#lblB').hidden = true;
   if (vid) { $('#revVid').src = url(it.orig); $('#pInfo').hidden = false; $('#scoreCard').innerHTML = ''; $('#altCard').hidden = true; return; }
-  curLook = structuredClone(lookOf(it));
+  curLook = structuredClone(lookOf(it)); hist = [JSON.stringify(curLook)]; hi = 0;
+  renderExif(it);
   $('#imgB').src = url(it.orig);
   $('#stage').style.setProperty('--s', '50%');
   proxy = await loadCanvas(it.orig, 1200);
@@ -1405,6 +1516,7 @@ function setTab(t) {
   tab = t;
   $('#tabs').querySelectorAll('button').forEach(b => { const on = b.dataset.t === t; b.classList.toggle('cur', on); b.setAttribute('aria-selected', on); });
   for (const [k, id] of [['style', 'pStyle'], ['adjust', 'pAdj'], ['frame', 'pFrame'], ['info', 'pInfo']]) $('#' + id).hidden = k !== t;
+  if (t === 'frame' && cur && cur.type !== 'video') { buildFrameTiles(); renderPanels(); }
 }
 $('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) setTab(b.dataset.t); };
 
@@ -1420,7 +1532,23 @@ function preview() {
     if (!plain) $('#stage').style.setProperty('--s', '0%'); else if ($('#stage').style.getPropertyValue('--s') === '0%') $('#stage').style.setProperty('--s', '50%');
   });
 }
-function changed() { dirty = true; renderPanels(); preview(); }
+let hist = [], hi = 0, histT = 0;
+function snapNow() { clearTimeout(histT); const j = JSON.stringify(curLook); if (j !== hist[hi]) { hist = hist.slice(0, hi + 1); hist.push(j); hi = hist.length - 1; } $('#undo').disabled = hi <= 0; $('#redo').disabled = true; }
+function changed() { dirty = true; renderPanels(); preview(); clearTimeout(histT); histT = setTimeout(snapNow, 350); }
+function goHist(d) { snapNow(); const n = hi + d; if (n < 0 || n >= hist.length) return; hi = n; curLook = JSON.parse(hist[hi]); dirty = true; haptic(); renderPanels(); preview(); }
+$('#undo').onclick = () => goHist(-1); $('#redo').onclick = () => goHist(1);
+function buildFrameTiles() {
+  if (!proxy) return;
+  const t = document.createElement('canvas'), sc = 220 / Math.max(proxy.width, proxy.height);
+  t.width = proxy.width * sc | 0; t.height = proxy.height * sc | 0; t.getContext('2d').drawImage(proxy, 0, 0, t.width, t.height);
+  const meta = metaOf(cur), small = renderLook(t, {...curLook, frame: undefined}, meta);
+  $('#frames').innerHTML = FRAMES.map(([k, n]) => {
+    const c = frameIt(small, {...curLook.frame, type: k}, meta, cur.score?.overall);
+    return `<button class="tile${curLook.frame.type === k ? ' cur' : ''}" data-f="${k}"><img src="${c.toDataURL('image/jpeg', .8)}" alt=""><span>${esc(n)}</span></button>`;
+  }).join('');
+}
+$('#camIn').oninput = () => { S.cam = $('#camIn').value.trim(); saveS(); dirty = true; preview(); };
+$('#camIn').onchange = () => buildFrameTiles();
 
 function buildStyleTiles() {
   const t = document.createElement('canvas'), s = 132 / Math.max(proxy.width, proxy.height);
@@ -1448,9 +1576,11 @@ function renderPanels() {
   $('#adjR').value = Math.round(v * 100);
   $('#adjAuto').disabled = !Object.keys(curLook.adj).length;
   const f = curLook.frame;
-  $('#frames').innerHTML = FRAMES.map(([k, n]) => `<button class="chipb${f.type === k ? ' cur' : ''}" data-f="${k}">${n}</button>`).join('');
+  $('#frames').querySelectorAll('.tile').forEach(b => b.classList.toggle('cur', b.dataset.f === f.type));
+  $('#camRow').hidden = !['exif', 'card'].includes(f.type) || !!cur.meta?.exif?.model; if (document.activeElement !== $('#camIn')) $('#camIn').value = S.cam || '';
+  $('#undo').disabled = hi <= 0; $('#redo').disabled = hi >= hist.length - 1;
   $('#aspects').innerHTML = ASPECTS.map(([k, n]) => `<button class="chipb${f.aspect === k ? ' cur' : ''}" data-a="${k}">${n}</button>`).join('');
-  $('#fcolors').hidden = f.type === 'none' || f.type === 'blur' || f.type === 'film';
+  $('#fcolors').hidden = ['none', 'blur', 'film', 'darkroom'].includes(f.type); $('#fcolors').previousElementSibling.hidden = $('#fcolors').hidden;
   $('#fcolors').innerHTML = FCOLORS.map(([k, c]) => `<button class="sw2${f.color === k ? ' cur' : ''}" data-c="${k}" aria-label="${k} border" style="background:${c || 'conic-gradient(#f6c,#fc6,#6cf,#f6c)'}"></button>`).join('');
   $('#oStr').checked = curLook.straighten; $('#oStr').disabled = !(Math.abs(cur.meta?.roll || 0) > .4);
   $('#oCrop').checked = curLook.crop; $('#oCrop').disabled = !cur.meta?.subject;
@@ -1471,7 +1601,7 @@ $('#pFrame').addEventListener('click', e => {
   else if (b.dataset.a) curLook.frame.aspect = b.dataset.a;
   else if (b.dataset.c) curLook.frame.color = b.dataset.c;
   else return;
-  haptic(); changed();
+  haptic(); changed(); if (b.dataset.c || b.dataset.a) buildFrameTiles();
 });
 $('#oStr').onchange = () => { curLook.straighten = $('#oStr').checked; changed(); };
 $('#oCrop').onchange = () => { curLook.crop = $('#oCrop').checked; changed(); };
@@ -1482,6 +1612,14 @@ function renderScore(s) {
   $('#scoreCard').innerHTML = `<div class="scoretop"><span class="big" style="color:${scoreCol(s.overall)}">${Math.round(s.overall * 100)}</span><div><small>PHOTO SCORE</small><b>${s.grade}</b></div></div>`
     + m('Focus', s.focus) + m('Exposure', s.exposure) + m('Composition', s.composition) + m('Lighting', s.lighting) + m('Moment', s.moment)
     + (s.notes.length ? `<div class="notes">${s.notes.map(esc).join(' · ')}</div>` : '');
+}
+function renderExif(it) {
+  const m = metaOf(it), e = m.exif, sp = camSpecs(m);
+  $('#exifCard').hidden = false;
+  $('#exifCard').innerHTML = `<div class="exif"><span>Camera</span><b>${esc([camBrand(m), camName(m)].filter(Boolean).join(' '))}</b>`
+    + (e?.lens ? `<span>Lens</span><b>${esc(e.lens)}</b>` : m.lens ? `<span>Lens</span><b>${esc(LENS_NAME[m.lens] || m.lens)}${m.zoom > 1.05 ? ' · ' + m.zoom.toFixed(1) + '× zoom' : ''}</b>` : '')
+    + (sp.length ? `<span>Settings</span><b>${esc(sp.join('  '))}</b>` : '')
+    + `<span>Taken</span><b>${esc(new Date(it.date).toLocaleString([], {dateStyle: 'medium', timeStyle: 'short'}))}</b></div>`;
 }
 function renderAlts(it) {
   $('#altCard').hidden = !it.alts?.length; if (!it.alts?.length) return;
@@ -1538,7 +1676,7 @@ async function saveCur() {
   try { if (navigator.canShare?.({files: [f]})) { await navigator.share({files: [f]}); return; } } catch (e) { if (e.name === 'AbortError') return; }
   toast(vid ? 'Press and hold the video to save it' : 'Press and hold the photo, then tap “Save to Photos”', 3500);
 }
-$('#revSave').onclick = saveCur;
+$('#revSave').onclick = saveCur; $('#revShare').onclick = saveCur;
 $('#revDel').onclick = async () => { if (!cur) return; const id = cur.id; cur = null; await dbDel(id); $('#review').hidden = true; setThumbLatest(); if (!$('#gallery').hidden) renderGallery(); };
 $('#revClose').onclick = async () => { await commit(); $('#review').hidden = true; $('#revVid').pause(); cur = null; proxy = null; if (!$('#gallery').hidden) renderGallery(); };
 
@@ -1562,14 +1700,15 @@ $('#galAdd').onclick = pickPhoto; $('#pick').onclick = pickPhoto;
 $('#file').onchange = async () => {
   const f = $('#file').files[0]; $('#file').value = ''; if (!f) return;
   try {
-    const c = await loadCanvas(f);
+    const c = await loadCanvas(f), exif = await readExif(f);
     let faces = [];
     if (ml === 'ready') faces = detectFaces(c, false);
     const objs = ml === 'ready' ? detectObjects(c, false, c.width, c.height) : [];
     const primary = choosePrimary(faces, objs);
-    const meta = {scene: faces.length > 1 ? 'group' : faces.length ? 'portrait' : 'general', mode: 'import', roll: 0, subject: primary?.box || null, faces: faces.length};
+    const meta = {scene: faces.length > 1 ? 'group' : faces.length ? 'portrait' : 'general', mode: 'import', roll: 0, subject: primary?.box || null, faces: faces.length, exif};
     const score = scorePhoto(c, meta, false);
-    const it = {id: Date.now().toString(36), date: Date.now(), type: 'photo', orig: await toBlob(c, .95), meta, score, look: {...defaultLook(), straighten: false}, alts: []};
+    const xd = exif?.date && Date.parse(exif.date.replace(/^(\d+):(\d+):(\d+) /, '$1-$2-$3T'));
+    const it = {id: Date.now().toString(36), date: xd || f.lastModified || Date.now(), type: 'photo', orig: await toBlob(c, .95), meta, score, look: {...defaultLook(), straighten: false}, alts: []};
     it.enh = await toBlob(fullRender(c, it.look, metaOf(it), score.overall));
     await dbPut(it); setThumb(it); openReview(it);
   } catch (e) { console.error(e); toast('Couldn’t open that photo'); }
