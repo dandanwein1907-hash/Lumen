@@ -255,6 +255,14 @@ input[type=range]{width:100%;accent-color:var(--y);height:30px}
 .delp{background:#1c1c1e;max-width:150px}
 .savep{background:var(--y);color:#000;display:flex;align-items:center;justify-content:center;gap:7px;justify-self:end;width:100%;max-width:150px}
 .savep svg{width:19px;height:19px}
+.qsave{position:fixed;left:50%;top:calc(var(--st) + 134px);transform:translateX(-50%);z-index:31;display:flex;align-items:center;gap:7px;padding:10px 16px;border-radius:22px;background:var(--y);color:#000;font-size:14px;font-weight:700;animation:rise .3s;box-shadow:0 4px 18px rgba(0,0,0,.35)}
+.qsave svg{width:17px;height:17px}
+.ssheet{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.82);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);display:flex;align-items:center;justify-content:center;padding:calc(var(--st) + 16px) 22px calc(var(--sb) + 16px)}
+.ssbox{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;max-width:420px;text-align:center}
+.ssbox img{max-width:100%;max-height:58vh;border-radius:14px;-webkit-touch-callout:default;user-select:auto}
+.ssbox p{font-size:15px;margin:4px 0 0}
+.ssbox small{opacity:.55;font-size:12px}
+.ssgo{max-width:none;width:100%;justify-self:auto}
 .ur{width:44px;height:44px;display:grid;place-items:center}
 .ur svg{width:24px;height:24px}
 .ur:disabled{opacity:.28}
@@ -423,6 +431,16 @@ input[type=range]{width:100%;accent-color:var(--y);height:30px}
 
 <input type="file" id="file" accept="image/*" hidden>
 <div id="toastHost"></div>
+<button id="quickSave" class="qsave" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Save to Photos</button>
+<section id="saveSheet" class="ssheet" hidden>
+  <div class="ssbox">
+    <img id="ssImg" alt="">
+    <p>Ready. Tap below, then choose <b>Save Image</b>.</p>
+    <button class="savep ssgo" id="ssGo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Save to Photos</button>
+    <button class="tbtn ssx" id="ssX">Close</button>
+    <small>Or press and hold the photo → Save to Photos</small>
+  </div>
+</section>
 
 <script type="module">
 {
@@ -1606,7 +1624,7 @@ async function shoot(auto) {
     await dbPut(item);
     const scv = Math.round(best.s.overall * 100);
     toast(`<span class="sc" style="background:${scoreCol(best.s.overall)}">${scv}</span>${meta.auto ? `Auto Shot · ${esc(proName(item.look))}` : best.s.grade + (ranked.length > 1 ? ` · best of ${ranked.length}` : '') + (meta.night ? ' · night stack' : '')}`, 2200);
-    setThumb(item); $('#thumb').classList.remove('pop'); void $('#thumb').offsetWidth; $('#thumb').classList.add('pop');
+    setThumb(item); showQuickSave(item); $('#thumb').classList.remove('pop'); void $('#thumb').offsetWidth; $('#thumb').classList.add('pop');
     const sc = Math.round(best.s.overall * 100);
   } catch (e) { console.error(e); toast('Capture failed'); }
   capturing = false; A.night = false; $('#shutter').classList.remove('busy');
@@ -2368,14 +2386,31 @@ $('#altCard').onclick = async e => {
   const up = () => { drag = false; clearTimeout(holdT); $('#cvA').style.opacity = ''; $('#imgB').style.clipPath = ''; if ($('#handle').hidden) $('#imgB').style.visibility = 'hidden'; };
   st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
 }
+// ---------- save to Photos (iOS: share sheet → Save Image) ----------
+let ssItem = null, qsItem = null, qsT = 0;
+const photoFile = it => new File([it.enh || it.orig], `Lumen-${it.id}.jpg`, {type: 'image/jpeg'});
+async function sharePhoto(it, sheetOnFail) {
+  if (!it) return;
+  const f = photoFile(it);
+  try { if (navigator.canShare?.({files: [f]})) { await navigator.share({files: [f]}); $('#saveSheet').hidden = true; return; } } catch (e) { if (e.name === 'AbortError') return; }
+  if (sheetOnFail && $('#saveSheet').hidden) openSaveSheet(it);
+  else toast('Press and hold the photo → Save to Photos', 3500);
+}
+function openSaveSheet(it) { ssItem = it; $('#ssImg').src = url(it.enh || it.orig); $('#saveSheet').hidden = false; }
+$('#ssGo').onclick = () => sharePhoto(ssItem, false);
+$('#ssX').onclick = () => { $('#saveSheet').hidden = true; };
+function showQuickSave(it) { qsItem = it; clearTimeout(qsT); const b = $('#quickSave'); b.hidden = false; qsT = setTimeout(() => { b.hidden = true; }, 6000); }
+$('#quickSave').onclick = () => { $('#quickSave').hidden = true; clearTimeout(qsT); sharePhoto(qsItem, true); };
 async function saveCur() {
   if (!cur) return;
+  const wasDirty = dirty && cur.type !== 'video';
   await commit();
   const blob = cur.enh || cur.orig, vid = cur.type === 'video';
   const ext = vid ? (blob.type.includes('mp4') ? 'mp4' : 'webm') : 'jpg';
   const f = new File([blob], `Lumen-${cur.id}.${ext}`, {type: blob.type || (vid ? 'video/mp4' : 'image/jpeg')});
-  try { if (navigator.canShare?.({files: [f]})) { await navigator.share({files: [f]}); return; } } catch (e) { if (e.name === 'AbortError') return; }
-  toast(vid ? 'Press and hold the video to save it' : 'Press and hold the photo, then tap “Save to Photos”', 3500);
+  if (vid) { try { if (navigator.canShare?.({files: [f]})) { await navigator.share({files: [f]}); return; } } catch (e) { if (e.name === 'AbortError') return; } toast('Press and hold the video to save it', 3500); return; }
+  // iPhone only opens the save menu straight from a tap: if we had to render first, ask for one more tap
+  if (wasDirty) openSaveSheet(cur); else sharePhoto(cur, true);
 }
 $('#revSave').onclick = saveCur; $('#revShare').onclick = saveCur;
 $('#revDel').onclick = async () => { if (!cur) return; const id = cur.id; cur = null; await dbDel(id); $('#review').hidden = true; setThumbLatest(); if (!$('#gallery').hidden) renderGallery(); };
