@@ -562,7 +562,7 @@ let stream = null, track = null, facing = 'environment', lenses = [], lensId = n
 let mode = 'auto';
 async function startCamera() {
   stream?.getTracks().forEach(t => t.stop());
-  const video = {width: {ideal: 4032}, height: {ideal: 3024}, frameRate: {ideal: 30}};
+  const video = LITE ? {width: {ideal: 1920}, height: {ideal: 1440}, frameRate: {ideal: 30}} : {width: {ideal: 4032}, height: {ideal: 3024}, frameRate: {ideal: 30}};  // Android: 12MP live streams crawl at ~5fps
   if (lensId) video.deviceId = {exact: lensId}; else video.facingMode = facing;
   stream = await navigator.mediaDevices.getUserMedia({audio: false, video});
   track = stream.getVideoTracks()[0];
@@ -1596,6 +1596,19 @@ function grab(maxSide = 4032) {
   g.drawImage(v, ox, oy, sw, sh, 0, 0, c.width, c.height);
   return c;
 }
+// Android: keep the live stream light, but take the actual photo at full sensor resolution
+async function grabHi() {
+  if (!LITE || !window.ImageCapture || !track || facing === 'user') return null;
+  try {
+    const blob = await Promise.race([new ImageCapture(track).takePhoto(), sleep(3000).then(() => { throw new Error('slow'); })]);
+    const bmp = await createImageBitmap(blob); v.play().catch(() => {});
+    const vw = bmp.width, vh = bmp.height, z = caps.zoom ? 1 : zoom, sw = vw / z, sh = vh / z, s = Math.min(1, 4032 / Math.max(sw, sh));
+    const c = document.createElement('canvas'); c.width = Math.round(sw * s); c.height = Math.round(sh * s);
+    const ox = clamp((vw - sw) / 2 + (caps.zoom ? 0 : pan.x * vw), 0, vw - sw), oy = clamp((vh - sh) / 2 + (caps.zoom ? 0 : pan.y * vh), 0, vh - sh);
+    c.getContext('2d').drawImage(bmp, ox, oy, sw, sh, 0, 0, c.width, c.height); bmp.close?.();
+    return c.width > v.videoWidth / z * 1.2 ? c : null;  // only worth it if it's actually sharper
+  } catch { v.play().catch(() => {}); return null; }
+}
 async function nightStack(n = 6) {
   const first = grab(3000), W = first.width, H = first.height, acc = new Uint16Array(W * H * 4);
   const add = c => { const d = c.getContext('2d').getImageData(0, 0, W, H).data; for (let i = 0; i < d.length; i++) acc[i] += d[i]; };
@@ -1613,10 +1626,11 @@ async function shoot(auto) {
   const subj = (() => { const b = A.primary?.box; if (!b || caps.zoom || zoom <= 1.001) return b || null; const x0 = .5 + pan.x - .5 / zoom, y0 = .5 + pan.y - .5 / zoom; return {x: (b.x - x0) * zoom, y: (b.y - y0) * zoom, w: b.w * zoom, h: b.h * zoom}; })();
   const meta = {auto: auto === true, scene: A.scene, mode, roll: M.ok && !M.flat ? M.roll : 0, subject: subj, faces: A.faces.length, front: facing === 'user', lens: curLens(), zoom, autoLook: autoNow(), spot: SPOT.cur ? {label: SPOT.cur.label, cat: SPOT.cur.cat} : null};
   try {
-    let frames;
+    let frames, hi = null;
     const night = (mode === 'night' || (mode === 'auto' && A.scene === 'night')) && steady();
     const burst = S.burst && !night && (A.faces.length || ['group', 'pet', 'action'].includes(A.scene) || ['group', 'action', 'portrait'].includes(mode));
     if (night) { A.night = true; lastHud = ''; renderHUD(null); frames = [await nightStack()]; meta.night = true; }
+    else if (LITE && (hi = await grabHi())) frames = [hi];
     else if (burst) { frames = []; const n = A.faces.length >= 3 || mode === 'group' ? 6 : 5; for (let i = 0; i < n; i++) { frames.push(grab()); await sleep(mode === 'action' ? 60 : 110); } }
     else frames = [grab()];
     const cut = auto === true && HUNT.crop && HUNT.crop.w > .05 ? HUNT.crop : null;
