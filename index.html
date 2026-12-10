@@ -486,6 +486,7 @@ function toast(html, ms = 2200) {
 
 // ---------- on-device ML (MediaPipe, loads in background; app works without it) ----------
 let face = null, det = null, clf = null, ml = 'loading';
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 async function loadML() {
   try {
@@ -906,7 +907,7 @@ function analyze() {
   const scene = vote(classify(st, faces, objs));
   const now0 = performance.now();
   spotter(faces, objs, mirror, now0);
-  let primary = SPOT.cur && !faces.length ? {kind: SPOT.cur.sal ? 'subject' : SPOT.cur.label.toLowerCase(), box: SPOT.cur.box} : choosePrimary(faces, objs);
+  let primary = SPOT.cur && !faces.length ? {kind: SPOT.cur.sal ? 'subject' : SPOT.cur.label.toLowerCase(), box: SPOT.cur.box} : choosePrimary(faces, objs.filter(o => o.score >= COCO_MIN && (o.kind === 'person' || COCO_CAT[o.kind])));
   if (tapPt && performance.now() - tapAt < 10000) {
     const m = .03, inside = [...faces.map(f => ({kind: 'face', box: f.box})), ...objs].filter(o => tapPt.x > o.box.x - m && tapPt.x < o.box.x + o.box.w + m && tapPt.y > o.box.y - m && tapPt.y < o.box.y + o.box.h + m);
     if (inside.length) primary = inside.sort((a, b) => a.box.w * a.box.h - b.box.w * b.box.h)[0];
@@ -958,7 +959,7 @@ const SPOT_REC = {
   style: {tip: 'Low angle · fill the frame', look: 'vivid', fill: .58, w: 1.1},
   thing: {tip: 'Fill the frame with it', look: 'natural', fill: .5, w: .75},
 };
-const COCO_MIN = .6;  // detector confidence needed before we say anything
+const COCO_MIN = .68;  // detector confidence needed before we say anything
 const catOf = label => (SPOT_CATS.find(([, re]) => re.test(label.toLowerCase())) || ['thing'])[0];
 const nice = l => { l = l.split(',')[0].trim(); return l[0].toUpperCase() + l.slice(1); };
 const SPOT = {cur: null, cands: [], lockAt: 0, lostAt: 0, rival: null, rivalAt: 0, clsAt: 0, tick: 0};
@@ -1011,12 +1012,9 @@ function spotter(faces, objs, mirror, now) {
   if (rec || mode === 'video') { SPOT.cur = null; SPOT.cands = []; return; }
   updateTracks(objs, faces);
   // confirmed = seen in 3+ detection passes with solid confidence
-  const c = TRK.filter(t => t.hits >= 3 && t.conf >= COCO_MIN).map(t => ({kind: t.kind, cat: t.cat, label: nice(t.kind), box: t.box, conf: t.conf, w: SPOT_REC[t.cat].w}));
+  const c = TRK.filter(t => t.hits >= 4 && t.conf >= COCO_MIN).map(t => ({kind: t.kind, cat: t.cat, label: nice(t.kind), box: t.box, conf: t.conf, w: SPOT_REC[t.cat].w}));
   // nothing the detector is sure about: track "whatever stands out", but stay quiet unless the classifier is certain
-  if (!c.length && !faces.length) {
-    if (SPOT.tick++ % 2 === 0) { const s2 = salient(mirror); if (s2) c.push({kind: 'thing', cat: 'thing', label: 'Subject', box: s2.box, conf: s2.score, w: SPOT_REC.thing.w, sal: true}); }
-    else if (SPOT.cur?.sal) c.push({...SPOT.cur});
-  }
+  // nothing it's sure about → show nothing (no generic "subject" boxes)
   const score = o => o.w * Math.sqrt(o.box.w * o.box.h) * (1.2 - Math.min(1, Math.hypot(o.box.x + o.box.w / 2 - .5, o.box.y + o.box.h / 2 - .5))) * (o.conf || .5);
   c.forEach(o => o.s = score(o));
   SPOT.cands = c.filter(o => !o.sal);
@@ -1456,7 +1454,7 @@ function draw() {
   if (S.spot && !rec && !quiet) {
     const sp = SPOT.cur, ease = t => 1 - (1 - t) ** 3;
     og.font = '700 9.5px -apple-system,system-ui';
-    for (const o of FR.st === 'idle' ? SPOT.cands : []) {
+    for (const o of FR.st === 'idle' ? SPOT.cands.filter(o => o.conf >= .8) : []) {
       if (sp && iou(o.box, sp.box) > .2) continue;
       const [x, y] = P(o.box.x + o.box.w / 2, o.box.y + o.box.h / 2);
       og.globalAlpha = .75; og.strokeStyle = '#fff'; og.lineWidth = 1.2;
