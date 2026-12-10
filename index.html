@@ -887,7 +887,7 @@ function director(st, faces, comp, scene) {
   if (!done.has('Scene') || !done.has('Subject')) { D.text = 'Reading the scene'; D.readySince = 0; D.prog = 0; return false; }
   if (!done.has('Moment')) { D.text = comp.tips[0]?.text || 'Adjusting framing'; D.readySince = 0; D.prog = 0; return false; }
   if (!D.readySince) D.readySince = now;
-  if (!S.autoCap || mode === 'video') { D.text = 'Ready — tap the shutter'; D.prog = 0; return false; }
+  if (true) { D.text = 'Ready — tap the shutter'; D.prog = 0; return false; }
   if (capturing) return false;
   D.text = 'Hold still…';
   D.prog = Math.min(1, (now - D.readySince) / (S.delay * 1000));
@@ -938,7 +938,7 @@ function analyze() {
   else { sugPend = null; sug = null; }
   if (now - ideaAt > 8000 || !idea) { const n = makeIdea(st, faces, scene); if (n?.[0] !== idea?.[0]) { idea = n; ideaAt = now; } }
   if (FR.st === 'lock') frFollow(); else if (mode !== 'pro') autopilot(st, faces, primary, scene, now);
-  if (mode === 'pro') huntTick(now); else if (director(st, faces, comp, scene)) shoot();
+  if (mode === 'pro') huntTick(now); else director(st, faces, comp, scene);  // only AUTO SHOT ever fires by itself
   renderHUD(debounce(S.guide ? comp.tips[0] : null, now));
 }
 
@@ -2514,8 +2514,7 @@ function renderSettings() {
   $('#setBody').innerHTML = `
   <div class="card"><div class="cap">LOOK</div><div class="styles" id="setStyles">${STYLES.map(([k, n]) => `<button data-s="${k}" class="${S.style === k ? 'cur' : ''}">${n}</button>`).join('')}</div></div>
   <div class="card">${sw('aim', 'Aim assist', 'Ring shows where your subject should sit')}${sw('spot', 'Spotter', 'Finds cars, buildings, pets, food and more — names it and suggests the shot')}${sw('boxes', 'Subject tracking', 'Brackets around faces, people and pets')}${sw('guide', 'Tips', 'Short framing hints')}${sw('grid', 'Grid')}${sw('level', 'Level')}</div>
-  <div class="card">${sw('autoCap', 'Auto-capture', 'In Auto, shoots when everything lines up')}
-    <label class="row"><span>Countdown<small id="dl">${S.delay.toFixed(1)} s</small></span><input type="range" min="5" max="50" step="5" value="${S.delay * 10}" id="delay" style="max-width:50%"></label>
+  <div class="card">
     ${sw('burst', 'Best shot', 'Takes a quick burst and keeps the sharpest')}${sw('autoEnh', 'Apply look on capture', 'The original is always kept')}${sw('haptic', 'Haptics')}</div>
   <div class="card"><label class="row"><span>Camera name<small>Used by the “Shot on” frame</small></span><input id="setCam" class="tin" maxlength="32" placeholder="iPhone 16 Pro" value="${esc(S.cam || '')}"></label></div>
   <p class="fine" style="text-align:center">Add to Home Screen from Safari’s Share menu to use Lumen full-screen.</p>`;
