@@ -86,6 +86,13 @@ button:focus-visible{outline:2px solid var(--y);outline-offset:2px}
 .shutter .core{width:62px;height:62px;border-radius:50%;background:#fff;transition:transform .14s ease,background .2s,width .25s,height .25s,border-radius .25s}
 .shutter:active .core{transform:scale(.88)}
 .shutter.video .core{background:#FF3B30}
+.shutter.pro .core{background:var(--y)}
+.shutter.pro .core::after{content:"";position:absolute;inset:0;margin:auto;width:24px;height:24px;background:#000;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m12 2 2.2 5.8L20 10l-5.8 2.2L12 18l-2.2-5.8L4 10l5.8-2.2zM19 15l1 2.6 2.6 1-2.6 1L19 22l-1-2.4-2.6-1 2.6-1z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m12 2 2.2 5.8L20 10l-5.8 2.2L12 18l-2.2-5.8L4 10l5.8-2.2zM19 15l1 2.6 2.6 1-2.6 1L19 22l-1-2.4-2.6-1 2.6-1z'/%3E%3C/svg%3E") center/contain no-repeat}
+.shutter .core{position:relative}
+.shutter.pro.hunt .core{width:30px;height:30px;border-radius:8px;background:#fff}
+.shutter.pro.hunt .core::after{display:none}
+.shutter.pro.hunt svg circle:first-child{stroke:var(--y);animation:huntp 1.4s ease-in-out infinite}
+@keyframes huntp{50%{opacity:.35}}
 .shutter.rec .core{width:28px;height:28px;border-radius:7px}
 .shutter.busy .core{transform:scale(.88);opacity:.7}
 .rec{position:absolute;top:calc(var(--st) + 54px);left:50%;transform:translateX(-50%);background:#FF3B30;padding:3px 9px;border-radius:6px;font:600 14px ui-monospace,Menlo,monospace}
@@ -434,7 +441,7 @@ if (!S.v4) { S.boxes = true; S.v4 = 1; }
 if (!S.v5) { S.grid = true; S.v5 = 1; }
 const saveS = () => { try { localStorage.setItem('lumen.s', JSON.stringify(S)); } catch {} };
 
-const MODES = [['video','VIDEO'],['auto','PHOTO'],['portrait','PORTRAIT'],['group','GROUP'],['landscape','LANDSCAPE'],['night','NIGHT'],['action','ACTION'],['food','FOOD']];
+const MODES = [['pro','AUTO SHOT'],['video','VIDEO'],['auto','PHOTO'],['portrait','PORTRAIT'],['group','GROUP'],['landscape','LANDSCAPE'],['night','NIGHT'],['action','ACTION'],['food','FOOD']];
 const SCENE = {portrait:'Portrait',group:'Group',pet:'Pet',landscape:'Landscape',sunset:'Sunset',night:'Low light',food:'Food',action:'Motion',general:'Scene'};
 const FOOD = new Set(['pizza','cake','donut','sandwich','hot dog','banana','apple','orange','broccoli','carrot','bowl','cup','wine glass','dining table']);
 const PETS = new Set(['dog','cat','bird','horse']);
@@ -894,8 +901,8 @@ function analyze() {
   if (adv?.lens && adv.lens !== curLens()) { if (sugPend?.lens !== adv.lens) { sugPend = adv; sugSince = now; } else if (now - sugSince > 1300) sug = adv; }
   else { sugPend = null; sug = null; }
   if (now - ideaAt > 8000 || !idea) { const n = makeIdea(st, faces, scene); if (n?.[0] !== idea?.[0]) { idea = n; ideaAt = now; } }
-  if (FR.st === 'lock') frFollow(); else autopilot(st, faces, primary, scene, now);
-  if (director(st, faces, comp, scene)) shoot();
+  if (FR.st === 'lock') frFollow(); else if (mode !== 'pro') autopilot(st, faces, primary, scene, now);
+  if (mode === 'pro') huntTick(now); else if (director(st, faces, comp, scene)) shoot();
   renderHUD(debounce(S.guide ? comp.tips[0] : null, now));
 }
 
@@ -1116,6 +1123,66 @@ function frFollow() {
   pan.x += (cx - pan.x) * .08; pan.y += (cy - pan.y) * .08; setZoom(zoom);
 }
 
+// ---------- AUTO SHOT: finds the best subject, frames it, waits for the moment, shoots, then gives it a pro edit ----------
+const HUNT = {on: false, st: 'off', t: 0, tgtAt: 0, okSince: 0, lostAt: 0, msg: '', shots: 0};
+// pro edit per subject: the look plus the finishing touches a retoucher would add
+function proLook(meta) {
+  const cat = meta.spot?.cat || (meta.faces ? 'person' : ''), sc = meta.scene;
+  const P = {
+    car: [{definition: .22, contrast: .08, vignette: .28}, null], moto: [{definition: .2, vignette: .22}, null],
+    building: [{definition: .16, highlights: -.18, shadows: .1}, null], landscape: [{vibrance: .12, highlights: -.22, definition: .1}, null],
+    pet: [{vibrance: .08, vignette: .14, brilliance: .06}, ['lensblur', 32]], person: [{brilliance: .1, vignette: .12}, ['lensblur', 30]],
+    flower: [{vibrance: .1}, ['lensblur', 38]], food: [{vibrance: .14, brilliance: .12, warmth: .04}, null],
+    plane: [{definition: .12, vibrance: .06}, null], boat: [{vibrance: .08, definition: .08}, null], train: [{definition: .18, vignette: .2}, null],
+    tech: [{definition: .14, contrast: .06}, null], style: [{definition: .12, vignette: .16}, null],
+  }[cat] || [{brilliance: .08, vignette: .1}, null];
+  let fx = P[1];
+  if (!fx && sc === 'night') fx = ['glow', 28]; if (!fx && sc === 'sunset') fx = ['halation', 22];
+  if (fx && fx[0] === 'lensblur' && !meta.subject) fx = null;
+  return {style: 'auto', k: 100, adj: {...P[0]}, fx: fx ? {type: fx[0], amt: fx[1]} : {type: 'none', amt: 60}, straighten: true, crop: false, frame: {type: 'none', aspect: 'orig', color: 'white'}};
+}
+const proName = L => [styleName(L.style === 'auto' ? autoNow() : L.style), L.fx?.type !== 'none' ? (FX.find(f => f[0] === L.fx.type) || ['', ''])[1] : ''].filter(Boolean).join(' + ');
+function toggleHunt() {
+  HUNT.last = null; HUNT.on = !HUNT.on; HUNT.st = HUNT.on ? 'hunt' : 'off'; HUNT.tgtAt = 0; HUNT.okSince = 0; D.prog = 0; HUNT.shots = 0;
+  if (!HUNT.on && FR.st !== 'idle') frReset();
+  $('#shutter').classList.toggle('hunt', HUNT.on); haptic(); lastHud = '';
+  huntMsg(HUNT.on ? 'Looking for the best shot…' : '');
+}
+function huntMsg(m) { if (m !== HUNT.msg) { HUNT.msg = m; lastHud = ''; } }
+function proBox(t) {
+  const {W, H} = coverDims(), P = mapper(), asp = W / H, bx = t.box, [x0, y0] = P(bx.x, bx.y), [x1, y1] = P(bx.x + bx.w, bx.y + bx.h);
+  const fill = SPOT.cur?.rec?.fill || (A.faces.length ? .5 : .55);
+  const bh = clamp(Math.max(y1 - y0, (x1 - x0) / asp * .85) / fill, 80, H), bw = bh * asp, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  return {x: cx - bw / 2, y: cy - bh / 2, w: bw, h: bh};
+}
+function huntTick(now) {
+  if (!HUNT.on || mode !== 'pro' || rec) return;
+  const t = A.faces.length ? A.primary : SPOT.cur ? {box: SPOT.cur.box, label: SPOT.cur.label} : null;
+  const name = A.faces.length ? (A.faces.length > 1 ? `${A.faces.length} people` : 'Face') : t?.label || '';
+  if (HUNT.st === 'hunt') {
+    D.prog = 0;
+    const L = HUNT.last, same = t && L && name === L.name && Math.hypot(t.box.x + t.box.w / 2 - L.x, t.box.y + t.box.h / 2 - L.y) < .15 && now - L.at < 8000;
+    if (same) { HUNT.tgtAt = 0; huntMsg(`Got ${name} · point at something new`); return; }
+    if (t) { if (!HUNT.tgtAt) HUNT.tgtAt = now; huntMsg(`Locking on ${name}…`); if (now - HUNT.tgtAt > 700) { FR.st = 'size'; FR.box = proBox(t); frLock(); HUNT.st = 'frame'; HUNT.t = now; huntMsg(`Framing ${name}…`); } }
+    else { HUNT.tgtAt = 0; huntMsg('Looking for the best shot…'); }
+  } else if (HUNT.st === 'frame') {
+    if (now - HUNT.t > 950) { HUNT.st = 'steady'; HUNT.t = now; HUNT.okSince = 0; }
+  } else if (HUNT.st === 'steady') {
+    if (!t) { if (!HUNT.lostAt) HUNT.lostAt = now; else if (now - HUNT.lostAt > 1500) { frReset(true); HUNT.st = 'hunt'; HUNT.tgtAt = 0; HUNT.lostAt = 0; } return; }
+    HUNT.lostAt = 0;
+    const {W} = coverDims(), P = mapper(), [sx] = P(t.box.x + t.box.w / 2, t.box.y + t.box.h / 2);
+    const centred = Math.abs(sx - W / 2) < W * .07, level = !M.ok || M.flat || Math.abs(M.roll) < 2.5, eyes = A.faces.every(f => !f.closed);
+    const ok = steady() && centred && level && eyes;
+    const why = !level ? 'Level the phone' : !steady() ? 'Hold steady' : !eyes ? 'Waiting for open eyes' : !centred ? 'Centring…' : 'Hold still…';
+    if (ok) { if (!HUNT.okSince) HUNT.okSince = now; } else HUNT.okSince = 0;
+    D.prog = HUNT.okSince ? Math.min(1, (now - HUNT.okSince) / 1000) : 0;
+    huntMsg(`${name} · ${why}`);
+    if (D.prog >= 1 || now - HUNT.t > 7000) { HUNT.st = 'cool'; HUNT.t = now; D.prog = 0; huntMsg('Captured · editing…'); HUNT.shots++; HUNT.last = {name, x: t.box.x + t.box.w / 2, y: t.box.y + t.box.h / 2, at: now}; shoot(true); }
+  } else if (HUNT.st === 'cool') {
+    if (!capturing && now - HUNT.t > 2400) { frReset(true); HUNT.st = 'hunt'; HUNT.tgtAt = 0; huntMsg('Looking for the next shot…'); }
+  }
+}
+
 // ---------- HUD ----------
 let lastHud = '';
 function sceneLine() {
@@ -1136,17 +1203,18 @@ $('#ideaX').onclick = () => { if (idea) dismissed.add(idea[0]); idea = null; las
 function renderHUD(g) {
   let text = '', icon = null;
   if (capturing && A.night) text = 'Hold still';
+  else if (mode === 'pro' && !rec) text = HUNT.on ? HUNT.msg : 'Tap the shutter — it finds, frames & shoots';
   else if (FR.msg && FR.st !== 'idle') text = FR.msg;
   else if (FR.st === 'idle' && !rec && !A.primary && performance.now() - (FR.hintAt ||= performance.now()) < 6000 && mode !== 'video') text = 'Tap ✦ to scan a new scene';
   else if (!rec && S.guide && g && g.id !== 'ready' && FR.st === 'idle') { text = g.text; icon = g.icon; }
   else if (!rec && AP.on) text = apText();
   const sc = sceneLine(), ck = AP.on && !rec ? STEPS.map(x => D.done.has(x) ? 1 : 0).join('') : '';
   const now1 = performance.now(), sp = SPOT.cur, pf = sp ? proFrame(mapper(), ov.clientWidth, ov.clientHeight) : null, pfz = pf ? Math.round(pf.target * 10) / 10 : 0;
-  const key = [text, icon, sc.t, sc.tags, sc.trk, sug?.lens, AP.on, idea?.[0], ck, !!rec, sp?.label, sp?.cat, sp ? Math.round(sp.conf * 20) : '', pfz, S.style, sp && now1 - SPOT.lockAt > 5000, FR.st].join('|');
+  const key = [text, icon, sc.t, sc.tags, sc.trk, sug?.lens, AP.on, idea?.[0], ck, !!rec, sp?.label, sp?.cat, sp ? Math.round(sp.conf * 20) : '', pfz, S.style, sp && now1 - SPOT.lockAt > 5000, FR.st, HUNT.on].join('|');
   if (key !== lastHud) {
     lastHud = key;
     $('#scene').hidden = !A.stats || rec; $('#sceneT').textContent = sc.t; $('#sceneTags').innerHTML = sc.tags; $('#scene').classList.toggle('trk', sc.trk);
-    const showSpot = !!sp && S.spot && !rec && FR.st === 'idle';
+    const showSpot = !!sp && S.spot && !rec && FR.st === 'idle' && !HUNT.on;
     $('#spot').hidden = !showSpot;
     if (showSpot) {
       $('#spot').classList.toggle('mini', now1 - SPOT.lockAt > 5000);
@@ -1336,7 +1404,7 @@ function draw() {
       og.fillText(txt, x0 + 16, ly + 12.5); og.shadowBlur = 5;
       // pro frame preview: what the shot looks like at the recommended zoom
       const pf = proFrame(P, W, H);
-      if (pf && t >= 1 && FR.st === 'idle' && Math.abs(pf.target - curFactor()) / curFactor() > .15 && pf.m > 1) {
+      if (pf && t >= 1 && FR.st === 'idle' && !HUNT.on && Math.abs(pf.target - curFactor()) / curFactor() > .15 && pf.m > 1) {
         og.globalAlpha = .9; og.strokeStyle = 'rgba(255,255,255,.85)'; og.lineWidth = 1.2; og.setLineDash([4, 5]);
         og.beginPath(); og.roundRect(pf.x, pf.y, pf.w, pf.h, 6); og.stroke(); og.setLineDash([]);
         const tag = `${fmtZ(pf.target)}× FRAME`; og.fillStyle = 'rgba(0,0,0,.5)'; const tw2 = og.measureText(tag).width + 12;
@@ -1358,7 +1426,7 @@ function draw() {
       og.restore();
     }
   }
-  if (S.aim && FR.st === 'idle') {
+  if (S.aim && FR.st === 'idle' && !HUNT.on) {
     const c = A.comp, on = !!(c.target && c.center && A.primary && !rec);
     const lerp = (a, b, k) => a ? {x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k} : {...b};
     if (on) { AIM.t = lerp(AIM.t, c.target, .16); AIM.c = lerp(AIM.c, c.center, .3); }
@@ -1454,12 +1522,13 @@ async function nightStack(n = 6) {
   for (let i = 0; i < acc.length; i++) img.data[i] = acc[i] / n;
   g.putImageData(img, 0, 0); return first;
 }
-async function shoot() {
+async function shoot(auto) {
   if (mode === 'video') return toggleRec();
   if (!live || capturing) return;
   capturing = true; $('#shutter').classList.add('busy'); haptic();
   const fl = $('#flash'); fl.style.transition = 'none'; fl.style.opacity = .85; requestAnimationFrame(() => { fl.style.transition = ''; fl.style.opacity = 0; });
-  const meta = {scene: A.scene, mode, roll: M.ok && !M.flat ? M.roll : 0, subject: A.primary?.box || null, faces: A.faces.length, front: facing === 'user', lens: curLens(), zoom, autoLook: autoNow(), spot: SPOT.cur ? {label: SPOT.cur.label, cat: SPOT.cur.cat} : null};
+  const subj = (() => { const b = A.primary?.box; if (!b || caps.zoom || zoom <= 1.001) return b || null; const x0 = .5 + pan.x - .5 / zoom, y0 = .5 + pan.y - .5 / zoom; return {x: (b.x - x0) * zoom, y: (b.y - y0) * zoom, w: b.w * zoom, h: b.h * zoom}; })();
+  const meta = {auto: auto === true, scene: A.scene, mode, roll: M.ok && !M.flat ? M.roll : 0, subject: subj, faces: A.faces.length, front: facing === 'user', lens: curLens(), zoom, autoLook: autoNow(), spot: SPOT.cur ? {label: SPOT.cur.label, cat: SPOT.cur.cat} : null};
   try {
     let frames;
     const night = (mode === 'night' || (mode === 'auto' && A.scene === 'night')) && steady();
@@ -1470,11 +1539,11 @@ async function shoot() {
     const ranked = frames.map(c => ({c, s: scorePhoto(c, meta, true)})).sort((a, b) => b.s.overall - a.s.overall);
     const best = ranked[0];
     const blob = await toBlob(best.c);
-    const item = {id: Date.now().toString(36), date: Date.now(), type: 'photo', orig: blob, meta, score: best.s, look: {...defaultLook(), adj: evSoft ? {exposure: clamp(evSoft * .55, -1, 1)} : {}}, alts: ranked.length > 1 ? await Promise.all(ranked.slice(1, 4).map(async r => ({b: await toBlob(r.c, .85), s: r.s.overall}))) : []};
-    if (S.autoEnh) item.enh = await toBlob(fullRender(best.c, item.look, metaOf(item), best.s.overall));
+    const item = {id: Date.now().toString(36), date: Date.now(), type: 'photo', orig: blob, meta, score: best.s, look: meta.auto ? proLook(meta) : {...defaultLook(), adj: evSoft ? {exposure: clamp(evSoft * .55, -1, 1)} : {}}, alts: ranked.length > 1 ? await Promise.all(ranked.slice(1, 4).map(async r => ({b: await toBlob(r.c, .85), s: r.s.overall}))) : []};
+    if (S.autoEnh || meta.auto) item.enh = await toBlob(fullRender(best.c, item.look, metaOf(item), best.s.overall));
     await dbPut(item);
     const scv = Math.round(best.s.overall * 100);
-    toast(`<span class="sc" style="background:${scoreCol(best.s.overall)}">${scv}</span>${best.s.grade}${ranked.length > 1 ? ` · best of ${ranked.length}` : ''}${meta.night ? ' · night stack' : ''}`, 1800);
+    toast(`<span class="sc" style="background:${scoreCol(best.s.overall)}">${scv}</span>${meta.auto ? `Auto Shot · ${esc(proName(item.look))}` : best.s.grade + (ranked.length > 1 ? ` · best of ${ranked.length}` : '') + (meta.night ? ' · night stack' : '')}`, 2200);
     setThumb(item); $('#thumb').classList.remove('pop'); void $('#thumb').offsetWidth; $('#thumb').classList.add('pop');
     const sc = Math.round(best.s.overall * 100);
   } catch (e) { console.error(e); toast('Capture failed'); }
@@ -1503,7 +1572,7 @@ async function toggleRec() {
   $('#shutter').classList.add('rec'); $('#rec').hidden = false;
   recTimer = setInterval(() => { const s = (Date.now() - recT0) / 1000 | 0; $('#rec').textContent = `${String(s / 60 | 0).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; }, 250);
 }
-$('#shutter').onclick = shoot;
+$('#shutter').onclick = () => mode === 'pro' ? toggleHunt() : shoot();
 
 // ---------- scoring ----------
 const scoreCol = v => v >= .78 ? '#30D158' : v >= .6 ? '#FFD60A' : '#FF9F0A';
@@ -2307,7 +2376,9 @@ $('#modes').innerHTML = MODES.map(([k, n]) => `<button class="mode${k === mode ?
 function setMode(m) {
   if (rec || m === mode) return;
   if (FR.st !== 'idle') frReset();
+  if (HUNT.on) toggleHunt();
   mode = m; haptic();
+  $('#shutter').classList.toggle('pro', m === 'pro');
   $('#modes').querySelectorAll('.mode').forEach(b => { const on = b.dataset.m === m; b.classList.toggle('cur', on); b.setAttribute('aria-selected', on); if (on) centerMode(b, true); });
   $('#shutter').classList.toggle('video', m === 'video'); $('#shutter').setAttribute('aria-label', m === 'video' ? 'Record video' : 'Take photo');
   lastHud = '';
