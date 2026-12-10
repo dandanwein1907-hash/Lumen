@@ -77,8 +77,35 @@ button:focus-visible{outline:2px solid var(--y);outline-offset:2px}
 .shutter.rec .core{width:28px;height:28px;border-radius:7px}
 .shutter.busy .core{transform:scale(.88);opacity:.7}
 .rec{position:absolute;top:calc(var(--st) + 54px);left:50%;transform:translateX(-50%);background:#FF3B30;padding:3px 9px;border-radius:6px;font:600 14px ui-monospace,Menlo,monospace}
-.toast{position:absolute;top:calc(var(--st) + 58px);left:50%;transform:translateX(-50%);padding:8px 14px;border-radius:16px;font-size:13px;font-weight:600;white-space:nowrap;animation:rise .3s;z-index:30;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.toast{position:absolute;top:calc(var(--st) + 94px);left:50%;transform:translateX(-50%);padding:8px 14px;border-radius:16px;font-size:13px;font-weight:600;white-space:nowrap;animation:rise .3s;z-index:30;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 @keyframes rise{from{transform:translate(-50%,6px);opacity:0}}
+/* scene + assist */
+.scene{position:absolute;top:calc(var(--st) + 54px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:7px;padding:5px 11px 5px 9px;border-radius:14px;
+  background:rgba(0,0,0,.34);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);font-size:12px;font-weight:600;white-space:nowrap;animation:fadein .3s}
+.sdot{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.75);transition:background .3s}
+.scene.trk .sdot{background:var(--y)}
+.scene em{display:flex;gap:4px;font-style:normal}
+.scene em i{font-style:normal;font-size:9px;font-weight:700;letter-spacing:.06em;padding:2px 5px;border-radius:4px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.45);color:rgba(255,255,255,.9)}
+.scene em i.y{box-shadow:none;background:var(--y);color:#000}
+@keyframes fadein{from{opacity:0}}
+.assist{display:grid;justify-items:center;gap:8px;padding:0 14px 6px}
+.assist>*{animation:rise2 .3s ease-out}
+@keyframes rise2{from{transform:translateY(6px);opacity:0}}
+.idea{display:flex;align-items:center;gap:9px;max-width:100%;padding:7px 6px 7px 11px;border-radius:14px;background:rgba(0,0,0,.42);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);font-size:13px}
+.idea b{font-size:9px;font-weight:800;letter-spacing:.1em;color:var(--y)}
+.idea span{color:rgba(255,255,255,.92);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.idea button{width:26px;height:26px;color:rgba(255,255,255,.5);font-size:12px;flex:none}
+.sug{display:flex;align-items:center;gap:10px;padding:5px 5px 5px 12px;border-radius:18px;background:rgba(0,0,0,.42);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);font-size:13px;font-weight:500}
+.sug b{color:var(--y);font-weight:700}
+.sug button{min-height:28px;padding:0 12px;border-radius:14px;background:#fff;color:#000;font-size:12px;font-weight:700}
+.checks{display:flex;gap:1px;padding:4px;max-width:100%;border-radius:16px;background:rgba(0,0,0,.38);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.ck{display:flex;align-items:center;gap:3px;padding:3px 6px 3px 4px;border-radius:11px;font-size:10px;white-space:nowrap;font-weight:600;color:rgba(255,255,255,.45);transition:color .3s,background .3s}
+.ck i{width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 1.3px rgba(255,255,255,.35);display:grid;place-items:center;transition:all .3s}
+.ck.d{color:#fff}
+.ck.d i{background:var(--y);box-shadow:none}
+.ck.d i::after{content:"";width:5px;height:3px;border:solid #000;border-width:0 0 1.5px 1.5px;transform:rotate(-45deg) translate(1px,-1px)}
+.ck.now{background:rgba(255,255,255,.12);color:#fff}
+.toast .sc{display:inline-block;min-width:28px;margin-right:7px;padding:1px 7px;border-radius:8px;color:#000;font-weight:800;text-align:center}
 /* tap to focus + exposure */
 .af{position:absolute;width:76px;height:76px;margin:-38px 0 0 -38px;pointer-events:none;transition:opacity .6s}
 .af .sq{position:absolute;inset:0;border:1.2px solid var(--y);animation:afin .32s cubic-bezier(.3,1.2,.5,1)}
@@ -263,8 +290,14 @@ input[type=range]{width:100%;accent-color:var(--y);height:30px}
     <button class="autop" id="apBtn" aria-pressed="false">AUTO</button>
     <button class="ib" id="setBtn" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
   </header>
+  <div class="scene" id="scene" hidden><i class="sdot"></i><span id="sceneT">Scene</span><em id="sceneTags"></em></div>
   <div class="rec" id="rec" hidden>00:00</div>
   <footer class="bottom">
+    <div class="assist" id="assist">
+      <div class="idea" id="idea" hidden><b>TIP</b><span id="ideaT"></span><button id="ideaX" aria-label="Dismiss tip">✕</button></div>
+      <div class="sug" id="sug" hidden><span id="sugT"></span><button id="sugGo">Switch</button></div>
+      <div class="checks" id="checks" hidden></div>
+    </div>
     <div class="hint" id="hint" role="status" aria-live="polite"></div>
     <div class="looks" id="looks" hidden><div class="lkrow" id="lkrow" role="listbox" aria-label="Look"></div></div>
     <div class="row1">
@@ -357,14 +390,15 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 // ---------- settings (remembered on this device) ----------
-const DEF = {style:'auto', guide:true, grid:false, level:true, aim:true, boxes:false, burst:true, autoCap:false, delay:1.5, autoEnh:true, haptic:true};
+const DEF = {style:'auto', guide:true, grid:false, level:true, aim:true, boxes:true, burst:true, autoCap:false, delay:1.5, autoEnh:true, haptic:true};
 let S = {...DEF};
 try { S = {...DEF, ...JSON.parse(localStorage.getItem('lumen.s') || '{}')}; } catch {}
 if (!S.v2) { S.style = 'auto'; S.v2 = 1; }
-if (!S.v3) { S.grid = false; S.boxes = false; S.aim = true; S.v3 = 1; }
+if (!S.v3) { S.grid = false; S.aim = true; S.v3 = 1; }
+if (!S.v4) { S.boxes = true; S.v4 = 1; }
 const saveS = () => { try { localStorage.setItem('lumen.s', JSON.stringify(S)); } catch {} };
 
-const MODES = [['video','VIDEO'],['auto','PHOTO'],['portrait','PORTRAIT'],['night','NIGHT']];
+const MODES = [['video','VIDEO'],['auto','PHOTO'],['portrait','PORTRAIT'],['group','GROUP'],['landscape','LANDSCAPE'],['night','NIGHT'],['action','ACTION'],['food','FOOD']];
 const SCENE = {portrait:'Portrait',group:'Group',pet:'Pet',landscape:'Landscape',sunset:'Sunset',night:'Low light',food:'Food',action:'Motion',general:'Scene'};
 const FOOD = new Set(['pizza','cake','donut','sandwich','hot dog','banana','apple','orange','broccoli','carrot','bowl','cup','wine glass','dining table']);
 const PETS = new Set(['dog','cat','bird','horse']);
@@ -819,15 +853,33 @@ function analyze() {
 
 // ---------- HUD ----------
 let lastHud = '';
+function sceneLine() {
+  const p = A.primary, tags = [];
+  if (A.stats && ((A.stats.hi > .02 && A.stats.lo > .04) || A.scene === 'sunset')) tags.push('<i>HDR</i>');
+  if (A.scene === 'night' || mode === 'night') tags.push('<i>NIGHT</i>');
+  if (AIM.lock) tags.push('<i class="y">LOCKED</i>');
+  let what = p?.kind === 'faces' ? `${A.faces.length} faces` : p?.kind === 'face' ? 'Face' : p ? p.kind[0].toUpperCase() + p.kind.slice(1) : '';
+  const name = mode === 'auto' ? SCENE[A.scene] : MODES.find(m => m[0] === mode)[1][0] + MODES.find(m => m[0] === mode)[1].slice(1).toLowerCase();
+  return {t: what ? `${name} · ${what}` : name, tags: tags.join(''), trk: !!p};
+}
+$('#sugGo').onclick = async () => { if (!sug) return; const k = sug.lens; sug = null; sugMuteUntil = performance.now() + 4000; userZoomAt = performance.now(); haptic(); await selectLens(k); setZoom(1); lastHud = ''; };
+$('#ideaX').onclick = () => { if (idea) dismissed.add(idea[0]); idea = null; lastHud = ''; };
 function renderHUD(g) {
   let text = '', icon = null;
   if (capturing && A.night) text = 'Hold still';
   else if (!rec && S.guide && g && g.id !== 'ready') { text = g.text; icon = g.icon; }
-  else if (!rec && S.guide && sug && !AP.on) { text = sug.text; icon = 'fwd'; }
   else if (!rec && AP.on) text = apText();
-  const key = text + '|' + icon;
+  const sc = sceneLine(), ck = AP.on && !rec ? STEPS.map(x => D.done.has(x) ? 1 : 0).join('') : '';
+  const key = [text, icon, sc.t, sc.tags, sc.trk, sug?.lens, AP.on, idea?.[0], ck, !!rec].join('|');
   if (key !== lastHud) {
     lastHud = key;
+    $('#scene').hidden = !A.stats || rec; $('#sceneT').textContent = sc.t; $('#sceneTags').innerHTML = sc.tags; $('#scene').classList.toggle('trk', sc.trk);
+    const showSug = sug && !AP.on && !rec && S.guide;
+    $('#sug').hidden = !showSug;
+    if (showSug) $('#sugT').innerHTML = `<b>${fmtZ(sug.lens === 'uw' ? .5 : sug.lens === 'tele' ? TELE : 1)}×</b> ${esc(sug.text)}`;
+    $('#idea').hidden = !idea || !S.guide || rec || AP.on || !!showSug; if (idea) $('#ideaT').textContent = idea[1];
+    $('#checks').hidden = !ck;
+    if (ck) { const nx = STEPS.find(x => !D.done.has(x)); $('#checks').innerHTML = STEPS.map(x => `<span class="ck${D.done.has(x) ? ' d' : ''}${x === nx ? ' now' : ''}"><i></i>${x === 'Framing' ? 'Frame' : x}</span>`).join(''); }
     const h = $('#hint'); h.classList.toggle('on', !!text);
     if (text) h.innerHTML = (icon && icon !== 'info' && ICON[icon] ? `<svg viewBox="0 0 24 24">${ICON[icon]}</svg>` : '') + `<span>${esc(text)}</span>`;
     renderLenses();
@@ -936,7 +988,7 @@ function mapper() {
   return (x, y) => [W / 2 + (x - .5) * w * z, H / 2 + (y - .5) * h * z];
 }
 const sm = (k, b) => { const p = smooth.get(k); const n = p ? {x: p.x + (b.x - p.x) * .45, y: p.y + (b.y - p.y) * .45, w: p.w + (b.w - p.w) * .45, h: p.h + (b.h - p.h) * .45} : b; smooth.set(k, n); return n; };
-const AIM = {t: null, c: null, vis: 0, r: 24, k: 0, lock: false, lockAt: 0};
+const AIM = {t: null, c: null, vis: 0, r: 26, k: 0, p: 0, lock: false, lockAt: 0, hv: 0, hy: null, ht: .5, hok: false};
 function draw() {
   requestAnimationFrame(draw);
   if (!live) return;
@@ -949,44 +1001,91 @@ function draw() {
     for (const f of [1 / 3, 2 / 3]) { og.moveTo(W * f, 0); og.lineTo(W * f, H); og.moveTo(0, H * f); og.lineTo(W, H * f); }
     og.stroke();
   }
-  if (S.boxes && S.guide) {
-    const items = A.faces.length ? A.faces.map((f, i) => ({k: 'f' + i, b: f.box, c: f.closed ? '#FF9F0A' : '#FFD60A'}))
-      : A.objs.filter(o => o.kind === 'person' || PETS.has(o.kind) || FOOD.has(o.kind)).slice(0, 3).map((o, i) => ({k: 'o' + i, b: o.box, c: PETS.has(o.kind) ? '#30D158' : '#FFD60A', l: o.kind}));
+  const now = performance.now();
+  og.save(); og.shadowColor = 'rgba(0,0,0,.5)'; og.shadowBlur = 5;
+  // subject tracking: corner brackets that follow faces, people, pets, food
+  if (S.boxes) {
+    const items = A.faces.length ? A.faces.map((f, i) => ({k: 'f' + i, b: f.box, warn: f.closed, l: f.closed ? 'EYES CLOSED' : A.faces.length === 1 ? 'FACE' : ''}))
+      : A.objs.filter(o => o.kind === 'person' || PETS.has(o.kind) || FOOD.has(o.kind)).slice(0, 3).map((o, i) => ({k: 'o' + i, b: o.box, l: o.kind.toUpperCase()}));
+    const seen = new Set(items.map(x => x.k)); for (const k of [...smooth.keys()]) if (!seen.has(k)) smooth.delete(k);
     for (const it of items) {
-      const b = sm(it.k, it.b), [x0, y0] = P(b.x, b.y), [x1, y1] = P(b.x + b.w, b.y + b.h), L = Math.min(x1 - x0, y1 - y0) * .22;
-      og.strokeStyle = it.c; og.lineWidth = 1.6; og.lineCap = 'round'; og.beginPath();
+      const b = sm(it.k, it.b), [x0, y0] = P(b.x, b.y), [x1, y1] = P(b.x + b.w, b.y + b.h), L = clamp(Math.min(x1 - x0, y1 - y0) * .2, 8, 26);
+      og.strokeStyle = it.warn ? '#FF9F0A' : AIM.lock ? '#FFD60A' : 'rgba(255,255,255,.9)'; og.lineWidth = 1.6; og.lineCap = 'round'; og.lineJoin = 'round'; og.beginPath();
       og.moveTo(x0, y0 + L); og.lineTo(x0, y0); og.lineTo(x0 + L, y0); og.moveTo(x1 - L, y0); og.lineTo(x1, y0); og.lineTo(x1, y0 + L);
       og.moveTo(x1, y1 - L); og.lineTo(x1, y1); og.lineTo(x1 - L, y1); og.moveTo(x0 + L, y1); og.lineTo(x0, y1); og.lineTo(x0, y1 - L); og.stroke();
-      if (it.l) { og.font = '600 11px -apple-system,system-ui'; const tw = og.measureText(it.l).width + 12; og.fillStyle = it.c; og.beginPath(); og.roundRect(x0, Math.max(4, y0 - 22), tw, 18, 9); og.fill(); og.fillStyle = '#000'; og.fillText(it.l, x0 + 6, Math.max(4, y0 - 22) + 13); }
+      if (it.l) {
+        og.font = '700 9.5px -apple-system,system-ui'; const tw = og.measureText(it.l).width + 12, ly = Math.max(6, y0 - 22);
+        og.shadowBlur = 0; og.fillStyle = it.warn ? '#FF9F0A' : AIM.lock ? '#FFD60A' : 'rgba(0,0,0,.5)'; og.beginPath(); og.roundRect(x0, ly, tw, 17, 5); og.fill();
+        og.fillStyle = it.warn || AIM.lock ? '#000' : '#fff'; og.fillText(it.l, x0 + 6, ly + 12); og.shadowBlur = 5;
+      }
     }
   }
-  // aim assist: the ring is where your subject should sit; the dot is your subject. Line them up.
+  // aim assist: ring = where the subject should sit, dot = your subject. Chevrons show which way to move; the arc fills as you get closer.
   if (S.aim) {
-    const c = A.comp, on = c.target && c.center && A.primary && !rec;
+    const c = A.comp, on = !!(c.target && c.center && A.primary && !rec);
     const lerp = (a, b, k) => a ? {x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k} : {...b};
-    if (on) { AIM.t = lerp(AIM.t, c.target, .18); AIM.c = lerp(AIM.c, c.center, .3); }
+    if (on) { AIM.t = lerp(AIM.t, c.target, .16); AIM.c = lerp(AIM.c, c.center, .3); }
     AIM.vis = clamp(AIM.vis + (on ? .08 : -.06), 0, 1);
     if (AIM.vis > 0 && AIM.t) {
-      const [tx, ty] = P(AIM.t.x, AIM.t.y), [cx, cy] = P(AIM.c.x, AIM.c.y), d = Math.hypot(tx - cx, ty - cy);
-      const lock = on && d < Math.min(W, H) * .045;
-      if (lock && !AIM.lock && performance.now() - AIM.lockAt > 900) { haptic(); AIM.lockAt = performance.now(); }
-      AIM.lock = lock; AIM.r += ((lock ? 17 : 24) - AIM.r) * .22; AIM.k += ((lock ? 1 : 0) - AIM.k) * .2;
-      const r = AIM.r, col = AIM.k > .5 ? '#FFD60A' : 'rgba(255,255,255,.95)';
-      og.save(); og.globalAlpha = AIM.vis; og.shadowColor = 'rgba(0,0,0,.45)'; og.shadowBlur = 4;
-      if (d > r + 14) {
-        const ux = (cx - tx) / d, uy = (cy - ty) / d;
-        og.setLineDash([1.5, 6]); og.lineCap = 'round'; og.strokeStyle = 'rgba(255,255,255,.6)'; og.lineWidth = 1.5;
-        og.beginPath(); og.moveTo(tx + ux * (r + 6), ty + uy * (r + 6)); og.lineTo(cx - ux * 10, cy - uy * 10); og.stroke(); og.setLineDash([]);
+      const [tx, ty] = P(AIM.t.x, AIM.t.y), [cx, cy] = P(AIM.c.x, AIM.c.y), d = Math.hypot(tx - cx, ty - cy), M0 = Math.min(W, H);
+      const lock = on && d < M0 * .045, prog = clamp(1 - d / (M0 * .42), 0, 1);
+      if (lock && !AIM.lock) { if (now - AIM.lockAt > 900) haptic(); AIM.lockAt = now; lastHud = ''; }
+      if (!lock && AIM.lock) lastHud = '';
+      AIM.lock = lock; AIM.r += ((lock ? 18 : 26) - AIM.r) * .2; AIM.k += ((lock ? 1 : 0) - AIM.k) * .18; AIM.p += (prog - AIM.p) * .2;
+      const r = AIM.r, Y = '#FFD60A';
+      og.globalAlpha = AIM.vis;
+      // path chevrons from subject toward the target
+      if (d > r + 34) {
+        const ux = (tx - cx) / d, uy = (ty - cy) / d, a0 = 14, a1 = d - r - 12, n = clamp(Math.floor((a1 - a0) / 30), 1, 4), ph = (now / 900) % 1;
+        og.strokeStyle = '#fff'; og.lineWidth = 2; og.lineCap = 'round';
+        for (let i = 0; i < n; i++) {
+          const t = (i + ph) / n, px = cx + ux * (a0 + (a1 - a0) * t), py = cy + uy * (a0 + (a1 - a0) * t), s5 = 7;
+          og.globalAlpha = AIM.vis * Math.sin(Math.PI * t) * .9;
+          og.beginPath(); og.moveTo(px - ux * s5 - uy * s5, py - uy * s5 + ux * s5); og.lineTo(px, py); og.lineTo(px - ux * s5 + uy * s5, py - uy * s5 - ux * s5); og.stroke();
+        }
+        og.globalAlpha = AIM.vis;
       }
-      og.strokeStyle = col; og.lineWidth = 1.5; og.beginPath(); og.arc(tx, ty, r, 0, 7); og.stroke();
+      // target ring + ticks
+      og.strokeStyle = AIM.k > .5 ? Y : 'rgba(255,255,255,.95)'; og.lineWidth = 1.5;
+      og.beginPath(); og.arc(tx, ty, r, 0, 7); og.stroke();
       og.beginPath();
-      for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { og.moveTo(tx + ax * (r - 5), ty + ay * (r - 5)); og.lineTo(tx + ax * (r + 5), ty + ay * (r + 5)); }
+      const rot = AIM.k * Math.PI / 4;
+      for (let q = 0; q < 4; q++) { const an = rot + q * Math.PI / 2, ca = Math.cos(an), sa = Math.sin(an); og.moveTo(tx + ca * (r - 5), ty + sa * (r - 5)); og.lineTo(tx + ca * (r + 5), ty + sa * (r + 5)); }
       og.stroke();
-      if (AIM.k > .5) { og.fillStyle = '#FFD60A'; og.beginPath(); og.arc(tx, ty, 3, 0, 7); og.fill(); }
-      else { og.fillStyle = '#fff'; og.beginPath(); og.arc(cx, cy, 4.5, 0, 7); og.fill(); }
-      og.restore();
+      // closeness arc
+      if (AIM.k < .5 && AIM.p > .03) { og.strokeStyle = Y; og.lineWidth = 2.4; og.lineCap = 'round'; og.beginPath(); og.arc(tx, ty, r + 8, -Math.PI / 2, -Math.PI / 2 + AIM.p * Math.PI * 2); og.stroke(); }
+      // lock pulse
+      const pt = (now - AIM.lockAt) / 600;
+      if (lock && pt < 1) { og.globalAlpha = AIM.vis * (1 - pt); og.strokeStyle = Y; og.lineWidth = 1.5; og.beginPath(); og.arc(tx, ty, r + 4 + pt * 26, 0, 7); og.stroke(); og.globalAlpha = AIM.vis; }
+      // centre: yellow dot when locked, else the subject dot
+      if (AIM.k > .5) { og.fillStyle = Y; og.beginPath(); og.arc(tx, ty, 3.2, 0, 7); og.fill(); }
+      else {
+        og.fillStyle = '#fff'; og.beginPath(); og.arc(cx, cy, 4.5, 0, 7); og.fill();
+        og.strokeStyle = 'rgba(255,255,255,.5)'; og.lineWidth = 1; og.beginPath(); og.arc(cx, cy, 9, 0, 7); og.stroke();
+      }
+      og.globalAlpha = 1;
+    }
+    // horizon assist for landscapes: solid line = your horizon, dashed = where it should go
+    const st = A.stats, hz = !A.primary && st && st.horizonY != null && c.target && ['landscape', 'sunset'].includes(mode === 'landscape' ? 'landscape' : A.scene);
+    AIM.hv = clamp((AIM.hv || 0) + (hz ? .08 : -.08), 0, 1);
+    if (hz) { AIM.hy = AIM.hy == null ? st.horizonY : AIM.hy + (st.horizonY - AIM.hy) * .2; AIM.ht = c.target.y; }
+    if (AIM.hv > 0 && AIM.hy != null) {
+      const hy = P(.5, AIM.hy)[1], gy = P(.5, AIM.ht)[1], ok = Math.abs(hy - gy) < 12;
+      if (ok && !AIM.hok) haptic(); AIM.hok = ok;
+      og.globalAlpha = AIM.hv; og.lineCap = 'round';
+      og.strokeStyle = ok ? '#FFD60A' : 'rgba(255,214,10,.85)'; og.lineWidth = 1.5; og.setLineDash(ok ? [] : [6, 6]);
+      og.beginPath(); og.moveTo(W * .1, gy); og.lineTo(W * .9, gy); og.stroke(); og.setLineDash([]);
+      if (!ok) {
+        og.strokeStyle = 'rgba(255,255,255,.9)'; og.lineWidth = 1.5; og.beginPath(); og.moveTo(W * .1, hy); og.lineTo(W * .3, hy); og.moveTo(W * .7, hy); og.lineTo(W * .9, hy); og.stroke();
+        const dir = Math.sign(gy - hy), ph = (now / 700) % 1;
+        for (let i = 0; i < 2; i++) { const yy = hy + (gy - hy) * ((i + ph) / 2); og.globalAlpha = AIM.hv * Math.sin(Math.PI * (i + ph) / 2); og.beginPath(); og.moveTo(W / 2 - 6, yy - dir * 4); og.lineTo(W / 2, yy + dir * 2); og.lineTo(W / 2 + 6, yy - dir * 4); og.stroke(); }
+        og.globalAlpha = AIM.hv;
+      }
+      og.font = '700 9.5px -apple-system,system-ui'; og.fillStyle = '#FFD60A'; og.fillText(ok ? 'HORIZON ✓' : 'HORIZON', W * .1, gy - 7);
+      og.globalAlpha = 1;
     }
   }
+  og.restore();
   if (S.level && M.ok && !M.flat && Math.abs(M.roll) < 20) {
     const lv = Math.abs(M.roll) < 1;
     og.save(); og.translate(W / 2, H / 2);
@@ -1036,6 +1135,8 @@ async function shoot() {
     const item = {id: Date.now().toString(36), date: Date.now(), type: 'photo', orig: blob, meta, score: best.s, look: {...defaultLook(), adj: evSoft ? {exposure: clamp(evSoft * .55, -1, 1)} : {}}, alts: ranked.length > 1 ? await Promise.all(ranked.slice(1, 4).map(async r => ({b: await toBlob(r.c, .85), s: r.s.overall}))) : []};
     if (S.autoEnh) item.enh = await toBlob(fullRender(best.c, item.look, metaOf(item), best.s.overall));
     await dbPut(item);
+    const scv = Math.round(best.s.overall * 100);
+    toast(`<span class="sc" style="background:${scoreCol(best.s.overall)}">${scv}</span>${best.s.grade}${ranked.length > 1 ? ` · best of ${ranked.length}` : ''}${meta.night ? ' · night stack' : ''}`, 1800);
     setThumb(item); $('#thumb').classList.remove('pop'); void $('#thumb').offsetWidth; $('#thumb').classList.add('pop');
     const sc = Math.round(best.s.overall * 100);
   } catch (e) { console.error(e); toast('Capture failed'); }
@@ -1847,7 +1948,7 @@ function renderSettings() {
   const sw = (k, t, sub) => `<label class="row"><span>${t}${sub ? `<small>${sub}</small>` : ''}</span><span class="sw"><input type="checkbox" data-k="${k}" ${S[k] ? 'checked' : ''}><i></i></span></label>`;
   $('#setBody').innerHTML = `
   <div class="card"><div class="cap">LOOK</div><div class="styles" id="setStyles">${STYLES.map(([k, n]) => `<button data-s="${k}" class="${S.style === k ? 'cur' : ''}">${n}</button>`).join('')}</div></div>
-  <div class="card">${sw('aim', 'Aim assist', 'Shows where your subject should sit')}${sw('guide', 'Tips', 'Short framing hints')}${sw('grid', 'Grid')}${sw('level', 'Level')}</div>
+  <div class="card">${sw('aim', 'Aim assist', 'Ring shows where your subject should sit')}${sw('boxes', 'Subject tracking', 'Brackets around faces, people and pets')}${sw('guide', 'Tips', 'Short framing hints')}${sw('grid', 'Grid')}${sw('level', 'Level')}</div>
   <div class="card">${sw('autoCap', 'Auto-capture', 'In Auto, shoots when everything lines up')}
     <label class="row"><span>Countdown<small id="dl">${S.delay.toFixed(1)} s</small></span><input type="range" min="5" max="50" step="5" value="${S.delay * 10}" id="delay" style="max-width:50%"></label>
     ${sw('burst', 'Best shot', 'Takes a quick burst and keeps the sharpest')}${sw('autoEnh', 'Apply look on capture', 'The original is always kept')}${sw('haptic', 'Haptics')}</div>
