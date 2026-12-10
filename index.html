@@ -11,8 +11,8 @@
 <meta name="apple-mobile-web-app-title" content="Lumen">
 <meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-180.png">
-<link rel="icon" href="icon-180.png">
+<link rel="apple-touch-icon" href="icon-180.png?v=3">
+<link rel="icon" href="icon-180.png?v=3">
 <style>
 /* VOICE: a pro camera — quiet, black, precise; the photo is the hero.
    IDEA: the iPhone camera viewfinder with an expert whispering in your ear.
@@ -31,7 +31,7 @@ button:focus-visible{outline:2px solid var(--y);outline-offset:2px}
 .glass{background:var(--glass);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);border:.5px solid var(--line)}
 
 /* start (fallback) */
-.start{display:grid;place-items:center;padding:calc(var(--st) + 24px) 28px calc(var(--sb) + 24px);background:#000;z-index:40}
+.start{display:grid;place-items:center;padding:calc(var(--st) + 24px) 28px calc(var(--sb) + 24px);background:#000;z-index:15}
 .start .in{display:grid;gap:16px;justify-items:center;text-align:center;max-width:320px;color:rgba(255,255,255,.85)}
 .cta{min-height:50px;padding:0 28px;border-radius:25px;background:#fff;color:#000;font-weight:600;font-size:16px}
 .ghost{min-height:44px;color:rgba(255,255,255,.7);font-weight:500;font-size:15px}
@@ -147,7 +147,7 @@ input[type=range]{width:100%;accent-color:var(--y);height:30px}
 .ed .stage canvas,.ed .stage img{position:absolute;left:18px;top:10px;width:calc(100% - 36px);height:calc(100% - 20px);object-fit:contain}
 .stage canvas{transition:opacity .12s;filter:drop-shadow(0 6px 24px rgba(0,0,0,.6))}
 .tabs{display:flex;justify-content:center;margin:10px auto 6px;padding:4px;gap:2px;border-radius:24px;background:#1c1c1e;width:max-content}
-.tabs button{min-height:38px;padding:0 17px;border-radius:20px;font-size:15px;font-weight:500;color:rgba(255,255,255,.62);transition:background .25s,color .25s}
+.tabs button{min-height:36px;padding:0 13px;border-radius:20px;font-size:14px;font-weight:500;color:rgba(255,255,255,.62);transition:background .25s,color .25s}
 .tabs button.cur{background:#3a3a3c;color:#fff;font-weight:600}
 .panel{min-height:186px;padding:6px 0 4px;flex:none}
 .panel.scroll{overflow-y:auto;height:min(40vh,320px)}
@@ -295,7 +295,7 @@ input[type=range]{width:100%;accent-color:var(--y);height:30px}
     <div class="busy" id="revBusy" hidden>Saving full resolution…</div>
   </div>
   <div class="tabs" id="tabs" role="tablist">
-    <button data-t="style" role="tab">Looks</button><button data-t="adjust" role="tab">Adjust</button><button data-t="frame" role="tab">Frames</button><button data-t="info" role="tab">Info</button>
+    <button data-t="style" role="tab">Looks</button><button data-t="adjust" role="tab">Adjust</button><button data-t="fx" role="tab">Effects</button><button data-t="frame" role="tab">Frames</button><button data-t="info" role="tab">Info</button>
   </div>
   <div class="panel" id="pStyle">
     <div class="tiles" id="styles"></div>
@@ -305,6 +305,10 @@ input[type=range]{width:100%;accent-color:var(--y);height:30px}
     <div class="adjhead"><span id="adjName">Exposure</span><b id="adjVal">0</b><button id="adjAuto" class="autob">Reset to Auto</button></div>
     <input type="range" id="adjR" min="-100" max="100" value="0" aria-label="Adjustment amount">
     <div class="dials" id="dials"></div>
+  </div>
+  <div class="panel" id="pFx" hidden>
+    <div class="tiles" id="fxs"></div>
+    <label class="srow">Amount<input type="range" id="fxAmt" min="0" max="100" value="60"><output id="fxAmtV">60</output></label>
   </div>
   <div class="panel" id="pFrame" hidden>
     <div class="tiles ftiles" id="frames"></div>
@@ -1225,6 +1229,10 @@ function blurCopy(src, f) {
 }
 
 function renderLook(src, look, meta) {
+  const out = renderTone(src, look, meta);
+  return look.fx && look.fx.type && look.fx.type !== 'none' ? applyFx(out, look.fx, meta) : out;
+}
+function renderTone(src, look, meta) {
   let c = src;
   if (look.straighten && Math.abs(meta.roll || 0) > .4 && Math.abs(meta.roll) < 8) c = rotateFill(c, meta.roll * Math.PI / 180);
   if (look.crop && meta.subject) c = smartCrop(c, meta.subject);
@@ -1284,6 +1292,102 @@ function renderLook(src, look, meta) {
     g.putImageData(img, 0, 0);
   }
   return out;
+}
+
+// ---------- effects: motion, zoom burst, glow, halation, dreamy, light leak, lens blur, prism, flare ----------
+const FX = [['none', 'None'], ['motion', 'Motion'], ['zoom', 'Zoom burst'], ['glow', 'Glow'], ['halation', 'Halation'], ['dreamy', 'Dreamy'],
+  ['leak', 'Light leak'], ['lensblur', 'Lens blur'], ['prism', 'Prism'], ['flare', 'Flare']];
+const mkC = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
+function blurC(src, r) {
+  let c = src; const steps = Math.max(1, Math.round(Math.log2(Math.max(2, r))));
+  for (let i = 0; i < steps && c.width > 4 && c.height > 4; i++) { const n = mkC(c.width / 2, c.height / 2), g = n.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, n.width, n.height); c = n; }
+  while (c.width * 2 < src.width) { const n = mkC(c.width * 2, c.height * 2), g = n.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, n.width, n.height); c = n; }
+  const o = mkC(src.width, src.height), g = o.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, o.width, o.height); return o;
+}
+function subjectOf(meta, W, H) {
+  const b = meta.subject;
+  return b ? {x: (b.x + b.w / 2) * W, y: (b.y + b.h / 2) * H, r: Math.max(b.w * W, b.h * H) * .62, has: true} : {x: W / 2, y: H / 2, r: Math.min(W, H) * .28, has: false};
+}
+// paint the untouched photo back over the effect where the subject is, feathered
+function keepSharp(fxC, orig, sub, inner, outer) {
+  const W = orig.width, H = orig.height, m = mkC(W, H), g = m.getContext('2d');
+  g.drawImage(orig, 0, 0); g.globalCompositeOperation = 'destination-in';
+  const gr = g.createRadialGradient(sub.x, sub.y, sub.r * inner, sub.x, sub.y, sub.r * outer);
+  gr.addColorStop(0, '#000'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  fxC.getContext('2d').drawImage(m, 0, 0); return fxC;
+}
+function brightPass(src, tint, thr) {
+  const s = mkC(src.width / 4, src.height / 4), g = s.getContext('2d', {willReadFrequently: true}); g.drawImage(src, 0, 0, s.width, s.height);
+  const img = g.getImageData(0, 0, s.width, s.height), d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const l = (.2126 * d[i] + .7152 * d[i + 1] + .0722 * d[i + 2]) / 255, k = Math.max(0, (l - thr) / (1 - thr)) ** 1.6;
+    d[i] = d[i] * k * tint[0]; d[i + 1] = d[i + 1] * k * tint[1]; d[i + 2] = d[i + 2] * k * tint[2];
+  }
+  g.putImageData(img, 0, 0); return s;
+}
+function applyFx(src, fx, meta) {
+  const a = clamp((fx.amt ?? 60) / 100, 0, 1), W = src.width, H = src.height, S0 = Math.min(W, H), sub = subjectOf(meta, W, H);
+  if (!a) return src;
+  const o = mkC(W, H), g = o.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0);
+  const avg = (n, place) => { for (let k = 1; k <= n; k++) { g.globalAlpha = 1 / (k + 1); place(k / n); } g.globalAlpha = 1; };
+  const screen = (c, alpha) => { g.globalCompositeOperation = 'screen'; g.globalAlpha = alpha; g.drawImage(c, 0, 0, W, H); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; };
+  switch (fx.type) {
+    case 'motion': { // horizontal streaks, subject stays crisp
+      const L = S0 * .12 * a; avg(20, t => g.drawImage(src, (t - .5) * L, 0));
+      if (sub.has) keepSharp(o, src, sub, .55, 1.15); break;
+    }
+    case 'zoom': { // radial burst out from the subject
+      avg(18, t => { const z = 1 + t * .22 * a; g.drawImage(src, sub.x - sub.x * z, sub.y - sub.y * z, W * z, H * z); });
+      keepSharp(o, src, sub, .45, 1.05); break;
+    }
+    case 'glow': { const b = blurC(brightPass(src, [1, .97, .92], .42), S0 * .014); screen(b, 1.4 * a); screen(blurC(b, S0 * .03), a); break; }
+    case 'halation': { const b = brightPass(src, [1, .38, .16], .6); screen(blurC(b, S0 * .006), 1.1 * a); screen(blurC(b, S0 * .02), .7 * a); break; }
+    case 'dreamy': {
+      const b = blurC(src, S0 * .03); screen(b, .45 * a);
+      g.globalCompositeOperation = 'soft-light'; g.globalAlpha = .35 * a; g.drawImage(b, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; break;
+    }
+    case 'leak': {
+      const right = (parseInt(meta.id || '1', 36) || 1) % 2, x0 = right ? W : 0;
+      g.globalCompositeOperation = 'screen';
+      for (const [cx, cy, r, c1] of [[x0, H * .15, W * .9, 'rgba(255,110,30,'], [x0, H * .75, W * .7, 'rgba(255,40,110,'], [W - x0, 0, W * .5, 'rgba(255,200,90,']]) {
+        const gr = g.createRadialGradient(cx, cy, 0, cx, cy, r); gr.addColorStop(0, c1 + (.85 * a) + ')'); gr.addColorStop(1, c1 + '0)');
+        g.fillStyle = gr; g.fillRect(0, 0, W, H);
+      }
+      g.globalCompositeOperation = 'source-over'; break;
+    }
+    case 'lensblur': {
+      g.drawImage(blurC(src, S0 * .03 * a + 2), 0, 0);
+      if (sub.has) keepSharp(o, src, sub, .7, 1.25);
+      else { // tilt-shift band
+        const m = mkC(W, H), mg = m.getContext('2d'); mg.drawImage(src, 0, 0); mg.globalCompositeOperation = 'destination-in';
+        const gr = mg.createLinearGradient(0, 0, 0, H); gr.addColorStop(.2, 'rgba(0,0,0,0)'); gr.addColorStop(.42, '#000'); gr.addColorStop(.58, '#000'); gr.addColorStop(.8, 'rgba(0,0,0,0)');
+        mg.fillStyle = gr; mg.fillRect(0, 0, W, H); g.drawImage(m, 0, 0);
+      }
+      break;
+    }
+    case 'prism': { // colour fringing that grows toward the edges
+      const sd = src.getContext('2d', {willReadFrequently: true}).getImageData(0, 0, W, H).data, img = g.getImageData(0, 0, W, H), d = img.data;
+      const D = S0 * .012 * a, cx = W / 2;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const dx = (x - cx) / cx * D | 0, i = (y * W + x) * 4;
+        const xr = clamp(x - dx, 0, W - 1), xb = clamp(x + dx, 0, W - 1);
+        d[i] = sd[(y * W + xr) * 4]; d[i + 2] = sd[(y * W + xb) * 4 + 2];
+      }
+      g.putImageData(img, 0, 0); break;
+    }
+    case 'flare': {
+      const fx0 = W * .82, fy0 = H * .12; g.globalCompositeOperation = 'screen';
+      let gr = g.createRadialGradient(fx0, fy0, 0, fx0, fy0, S0 * .55); gr.addColorStop(0, `rgba(255,236,200,${.95 * a})`); gr.addColorStop(.15, `rgba(255,180,90,${.45 * a})`); gr.addColorStop(1, 'rgba(255,120,40,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, W, H);
+      for (const [t, r, c] of [[.45, .05, '120,200,255'], [.7, .09, '255,160,220'], [1.15, .03, '180,255,200'], [1.4, .12, '255,200,120']]) {
+        const x = fx0 + (W / 2 - fx0) * t * 1.4, y = fy0 + (H / 2 - fy0) * t * 1.4, rr2 = S0 * r;
+        gr = g.createRadialGradient(x, y, rr2 * .6, x, y, rr2); gr.addColorStop(0, `rgba(${c},${.16 * a})`); gr.addColorStop(.85, `rgba(${c},${.22 * a})`); gr.addColorStop(1, `rgba(${c},0)`);
+        g.fillStyle = gr; g.beginPath(); g.arc(x, y, rr2, 0, 7); g.fill();
+      }
+      g.globalCompositeOperation = 'source-over'; break;
+    }
+  }
+  return o;
 }
 
 // ---------- frames: borders, caption card, blur backdrop, film, instant ----------
@@ -1467,7 +1571,7 @@ function smartCrop(c, b) {
   const o = document.createElement('canvas'); o.width = Math.round(cw); o.height = Math.round(ch);
   o.getContext('2d').drawImage(c, x, y, cw, ch, 0, 0, o.width, o.height); return o;
 }
-const defaultLook = () => ({style: S.style || 'auto', k: 100, adj: {}, straighten: true, crop: false, frame: {type: 'none', aspect: 'orig', color: 'white'}});
+const defaultLook = () => ({style: S.style || 'auto', k: 100, adj: {}, fx: {type: 'none', amt: 60}, straighten: true, crop: false, frame: {type: 'none', aspect: 'orig', color: 'white'}});
 function lookOf(it) {
   if (it.look) return it.look;
   const L = defaultLook();
@@ -1510,7 +1614,7 @@ async function openReview(it) {
   $('#tabs').hidden = vid; $('#undo').hidden = $('#redo').hidden = vid; document.querySelectorAll('.panel').forEach(p => p.hidden = true);
   $('#handle').hidden = $('#lblA').hidden = $('#lblB').hidden = true;
   if (vid) { $('#revVid').src = url(it.orig); $('#pInfo').hidden = false; $('#scoreCard').innerHTML = ''; $('#altCard').hidden = true; return; }
-  curLook = structuredClone(lookOf(it)); hist = [JSON.stringify(curLook)]; hi = 0;
+  curLook = structuredClone(lookOf(it)); curLook.fx ||= {type: 'none', amt: 60}; hist = [JSON.stringify(curLook)]; hi = 0;
   renderExif(it);
   $('#imgB').src = url(it.orig);
   $('#stage').style.setProperty('--s', '50%');
@@ -1523,7 +1627,8 @@ async function openReview(it) {
 function setTab(t) {
   tab = t;
   $('#tabs').querySelectorAll('button').forEach(b => { const on = b.dataset.t === t; b.classList.toggle('cur', on); b.setAttribute('aria-selected', on); });
-  for (const [k, id] of [['style', 'pStyle'], ['adjust', 'pAdj'], ['frame', 'pFrame'], ['info', 'pInfo']]) $('#' + id).hidden = k !== t;
+  for (const [k, id] of [['style', 'pStyle'], ['adjust', 'pAdj'], ['fx', 'pFx'], ['frame', 'pFrame'], ['info', 'pInfo']]) $('#' + id).hidden = k !== t;
+  if (t === 'fx' && cur && cur.type !== 'video') { buildFxTiles(); renderPanels(); }
   if (t === 'frame' && cur && cur.type !== 'video') { buildFrameTiles(); renderPanels(); }
 }
 $('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) setTab(b.dataset.t); };
@@ -1545,6 +1650,18 @@ function snapNow() { clearTimeout(histT); const j = JSON.stringify(curLook); if 
 function changed() { dirty = true; renderPanels(); preview(); clearTimeout(histT); histT = setTimeout(snapNow, 350); }
 function goHist(d) { snapNow(); const n = hi + d; if (n < 0 || n >= hist.length) return; hi = n; curLook = JSON.parse(hist[hi]); dirty = true; haptic(); renderPanels(); preview(); }
 $('#undo').onclick = () => goHist(-1); $('#redo').onclick = () => goHist(1);
+function buildFxTiles() {
+  if (!proxy) return;
+  const t = document.createElement('canvas'), sc = 200 / Math.max(proxy.width, proxy.height);
+  t.width = proxy.width * sc | 0; t.height = proxy.height * sc | 0; t.getContext('2d').drawImage(proxy, 0, 0, t.width, t.height);
+  const meta = metaOf(cur), base = renderTone(t, curLook, meta), amt = Math.max(curLook.fx.amt, 55);
+  $('#fxs').innerHTML = FX.map(([k, n]) => {
+    const c = k === 'none' ? base : applyFx(base, {type: k, amt}, meta);
+    return `<button class="tile${curLook.fx.type === k ? ' cur' : ''}" data-x="${k}"><img src="${c.toDataURL('image/jpeg', .8)}" alt=""><span>${esc(n)}</span></button>`;
+  }).join('');
+}
+$('#fxs').onclick = e => { const b = e.target.closest('.tile'); if (!b) return; curLook.fx.type = b.dataset.x; haptic(); changed(); };
+$('#fxAmt').oninput = () => { curLook.fx.amt = +$('#fxAmt').value; changed(); };
 function buildFrameTiles() {
   if (!proxy) return;
   const t = document.createElement('canvas'), sc = 220 / Math.max(proxy.width, proxy.height);
@@ -1585,6 +1702,9 @@ function renderPanels() {
   $('#adjAuto').disabled = !Object.keys(curLook.adj).length;
   const f = curLook.frame;
   $('#frames').querySelectorAll('.tile').forEach(b => b.classList.toggle('cur', b.dataset.f === f.type));
+  const fx = curLook.fx || {type: 'none', amt: 60};
+  $('#fxs').querySelectorAll('.tile').forEach(b => b.classList.toggle('cur', b.dataset.x === fx.type));
+  $('#fxAmt').value = fx.amt; $('#fxAmtV').textContent = fx.amt; $('#fxAmt').disabled = fx.type === 'none';
   $('#camRow').hidden = !['exif', 'card'].includes(f.type) || !!cur.meta?.exif?.model; if (document.activeElement !== $('#camIn')) $('#camIn').value = S.cam || '';
   $('#undo').disabled = hi <= 0; $('#redo').disabled = hi >= hist.length - 1;
   $('#aspects').innerHTML = ASPECTS.map(([k, n]) => `<button class="chipb${f.aspect === k ? ' cur' : ''}" data-a="${k}">${n}</button>`).join('');
