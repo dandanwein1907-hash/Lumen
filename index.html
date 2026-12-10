@@ -28,6 +28,9 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 button:focus-visible{outline:2px solid var(--y);outline-offset:2px}
 [hidden]{display:none!important}
 .screen{position:fixed;inset:0}
+.lite *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.lite .glass{background:rgba(22,22,24,.9)}
+.lite .spot,.lite .sug,.lite .idea,.lite .checks,.lite .toast{background:rgba(12,12,14,.8)}
 .glass{background:var(--glass);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);border:.5px solid var(--line)}
 
 /* start (fallback) */
@@ -488,13 +491,16 @@ function toast(html, ms = 2200) {
 let face = null, det = null, clf = null, ml = 'loading';
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+// LITE: Android phones choke on CSS filters over live video, backdrop blur and dense AI — keep the preview smooth there
+const LITE = /Android/i.test(navigator.userAgent) || !!window.LumenAndroid;
+if (LITE) document.documentElement.classList.add('lite');
 async function loadML() {
   try {
     const V = await import(MP + '/vision_bundle.mjs');
     const fs = await V.FilesetResolver.forVisionTasks(MP + '/wasm');
     const mk = async (Cls, opts, delegate) => Cls.createFromOptions(fs, {...opts, baseOptions: {...opts.baseOptions, delegate}});
     const fOpt = {baseOptions: {modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task'},
-      runningMode: 'VIDEO', numFaces: 6, outputFaceBlendshapes: true};
+      runningMode: 'VIDEO', numFaces: LITE ? 3 : 6, outputFaceBlendshapes: true};
     const dOpt = {baseOptions: {modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite'},
       runningMode: 'VIDEO', scoreThreshold: 0.5, maxResults: 6};
     try { face = await mk(V.FaceLandmarker, fOpt, 'GPU'); } catch { face = await mk(V.FaceLandmarker, fOpt, 'CPU'); }
@@ -900,8 +906,8 @@ function analyze() {
   const mirror = facing === 'user';
   let faces = A.faces, objs = A.objs;
   if (ml === 'ready') {
-    faces = detectFaces(v, mirror);
-    if (tick % 3 === 0) objs = detectObjects(v, mirror, v.videoWidth, v.videoHeight);
+    if (!LITE || tick % 2 === 0) faces = detectFaces(v, mirror);
+    if (tick % (LITE ? 4 : 3) === (LITE ? 1 : 0)) objs = detectObjects(v, mirror, v.videoWidth, v.videoHeight);
   }
   tick++;
   const scene = vote(classify(st, faces, objs));
@@ -1364,7 +1370,7 @@ function applyLive() {
   const br = 1 + g('exposure') * .3 + g('brightness') * .12 + g('brilliance') * .06 + g('shadows') * .05 + evSoft * .28;
   const co = 1 + g('contrast') * .42 + g('definition') * .06 + g('black') * .25;
   const sa = L.mono ? 0 : Math.max(0, 1 + g('saturation') * .9 + g('vibrance') * .55);
-  v.style.filter = (br === 1 && co === 1 && sa === 1) ? '' : `brightness(${br.toFixed(3)}) contrast(${co.toFixed(3)}) saturate(${sa.toFixed(3)})`;
+  v.style.filter = LITE || (br === 1 && co === 1 && sa === 1) ? '' : `brightness(${br.toFixed(3)}) contrast(${co.toFixed(3)}) saturate(${sa.toFixed(3)})`;
   const w = L.mono ? 0 : g('warmth');
   $('#tintL').style.background = w >= 0 ? '#ff9a2e' : '#2e7dff';
   $('#tintL').style.opacity = Math.min(.75, Math.abs(w) * 1.5).toFixed(2);
@@ -1406,7 +1412,7 @@ const AIM = {t: null, c: null, vis: 0, r: 26, k: 0, p: 0, lock: false, lockAt: 0
 function draw() {
   requestAnimationFrame(draw);
   if (!live) return;
-  const dpr = devicePixelRatio || 1, W = ov.clientWidth, H = ov.clientHeight;
+  const dpr = Math.min(devicePixelRatio || 1, LITE ? 1.5 : 2), W = ov.clientWidth, H = ov.clientHeight;
   if (ov.width !== W * dpr) { ov.width = W * dpr; ov.height = H * dpr; }
   og.setTransform(dpr, 0, 0, dpr, 0, 0); og.clearRect(0, 0, W, H);
   const P = mapper();
@@ -1416,7 +1422,7 @@ function draw() {
     og.stroke();
   }
   const now = performance.now(), quiet = HUNT.on && mode === 'pro';
-  og.save(); og.shadowColor = 'rgba(0,0,0,.5)'; og.shadowBlur = 5;
+  og.save(); og.shadowColor = LITE ? 'rgba(0,0,0,0)' : 'rgba(0,0,0,.5)'; og.shadowBlur = LITE ? 0 : 5;
   // subject tracking: corner brackets that follow faces, people, pets, food
   if (S.boxes && !quiet) {
     const items = A.faces.length ? A.faces.map((f, i) => ({k: 'f' + i, b: f.box, warn: f.closed, l: f.closed ? 'EYES CLOSED' : A.faces.length === 1 ? 'FACE' : ''}))
@@ -1430,7 +1436,7 @@ function draw() {
       if (it.l) {
         og.font = '700 9.5px -apple-system,system-ui'; const tw = og.measureText(it.l).width + 12, ly = Math.max(6, y0 - 22);
         og.shadowBlur = 0; og.fillStyle = it.warn ? '#FF9F0A' : AIM.lock ? '#FFD60A' : 'rgba(0,0,0,.5)'; og.beginPath(); og.roundRect(x0, ly, tw, 17, 5); og.fill();
-        og.fillStyle = it.warn || AIM.lock ? '#000' : '#fff'; og.fillText(it.l, x0 + 6, ly + 12); og.shadowBlur = 5;
+        og.fillStyle = it.warn || AIM.lock ? '#000' : '#fff'; og.fillText(it.l, x0 + 6, ly + 12); og.shadowBlur = LITE ? 0 : 5;
       }
     }
   }
@@ -1478,14 +1484,14 @@ function draw() {
       const txt = full.slice(0, nch), tw = og.measureText(full).width + 22, ly = y0 - 24 < 4 ? y1 + 6 : y0 - 24;
       og.shadowBlur = 0; og.fillStyle = Y; og.beginPath(); og.roundRect(x0, ly, tw, 18, 5); og.fill();
       og.fillStyle = '#000'; og.beginPath(); og.moveTo(x0 + 8, ly + 5); og.lineTo(x0 + 12, ly + 9); og.lineTo(x0 + 8, ly + 13); og.lineTo(x0 + 4, ly + 9); og.closePath(); og.fill();
-      og.fillText(txt, x0 + 16, ly + 12.5); og.shadowBlur = 5;
+      og.fillText(txt, x0 + 16, ly + 12.5); og.shadowBlur = LITE ? 0 : 5;
       // pro frame preview: what the shot looks like at the recommended zoom
       const pf = proFrame(P, W, H);
       if (pf && t >= 1 && FR.st === 'idle' && !HUNT.on && Math.abs(pf.target - curFactor()) / curFactor() > .15 && pf.m > 1) {
         og.globalAlpha = .9; og.strokeStyle = 'rgba(255,255,255,.85)'; og.lineWidth = 1.2; og.setLineDash([4, 5]);
         og.beginPath(); og.roundRect(pf.x, pf.y, pf.w, pf.h, 6); og.stroke(); og.setLineDash([]);
         const tag = `${fmtZ(pf.target)}× FRAME`; og.fillStyle = 'rgba(0,0,0,.5)'; const tw2 = og.measureText(tag).width + 12;
-        og.shadowBlur = 0; og.beginPath(); og.roundRect(pf.x + pf.w - tw2 - 6, pf.y + 6, tw2, 17, 5); og.fill(); og.fillStyle = '#fff'; og.fillText(tag, pf.x + pf.w - tw2, pf.y + 18); og.shadowBlur = 5;
+        og.shadowBlur = 0; og.beginPath(); og.roundRect(pf.x + pf.w - tw2 - 6, pf.y + 6, tw2, 17, 5); og.fill(); og.fillStyle = '#fff'; og.fillText(tag, pf.x + pf.w - tw2, pf.y + 18); og.shadowBlur = LITE ? 0 : 5;
         og.globalAlpha = 1;
       }
     }
@@ -2503,7 +2509,13 @@ let msT; $('#modes').addEventListener('scroll', () => { clearTimeout(msT); msT =
 
 // ---------- start ----------
 let loopT = 0;
-function loop() { if (live && !document.hidden && !capturing && $('#review').hidden && $('#gallery').hidden) analyze(); loopT = setTimeout(loop, ml === 'ready' ? 90 : 120); }
+let aCost = 20;
+function loop() {
+  const t0 = performance.now();
+  if (live && !document.hidden && !capturing && $('#review').hidden && $('#gallery').hidden) { analyze(); aCost = aCost * .8 + (performance.now() - t0) * .2; }
+  const base = ml === 'ready' ? (LITE ? 140 : 90) : 120;
+  loopT = setTimeout(loop, Math.min(500, Math.max(base, aCost * (LITE ? 3 : 2))));
+}
 let booted = false;
 async function boot() {
   try {
