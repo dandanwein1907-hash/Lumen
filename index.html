@@ -67,6 +67,18 @@ button:focus-visible{outline:2px solid var(--y);outline-offset:2px}
 .row3{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:6px 30px 0}
 .thumb{width:48px;height:48px;border-radius:10px;overflow:hidden;background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.85);justify-self:start}
 .thumb img,.thumb video{width:100%;height:100%;object-fit:cover;display:block}
+.r3{justify-self:stretch;display:flex;align-items:center;justify-content:space-between;padding-left:18px}
+.scanb{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(255,214,10,.16);color:var(--y);transition:transform .2s,background .2s}
+.scanb svg{width:20px;height:20px}
+.scanb:active{transform:scale(.9)}
+.scanb.x{background:rgba(255,255,255,.12);color:#fff}
+.scanb.busy svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.fbox{position:absolute;border:2.5px solid var(--y);border-radius:14px;box-shadow:0 0 0 1px rgba(0,0,0,.25),0 2px 14px rgba(0,0,0,.25);touch-action:none;transition:opacity .45s;z-index:5;animation:fpop .35s cubic-bezier(.3,1.3,.5,1)}
+.fbox.locked{opacity:0;pointer-events:none}
+@keyframes fpop{from{transform:scale(1.25);opacity:0}}
+.fh{position:absolute;right:-12px;bottom:-12px;width:22px;height:22px;border-radius:50%;background:var(--y);box-shadow:0 0 0 2.5px rgba(0,0,0,.35),0 2px 8px rgba(0,0,0,.4)}
+.fh::before{content:"";position:absolute;inset:-14px}
 .flip{justify-self:end;width:48px;height:48px;background:rgba(255,255,255,.1)}
 .flip svg{width:22px;height:22px}
 .shutter{width:78px;height:78px;position:relative;display:grid;place-items:center}
@@ -300,6 +312,7 @@ input[type=range]{width:100%;accent-color:var(--y);height:30px}
   <div class="tintL" id="tintL"></div><div class="vigL" id="vigL"></div>
   <canvas id="ov"></canvas>
   <div id="flash"></div>
+  <div class="fbox" id="fbox" hidden><i class="fh" id="fh"></i></div>
   <div class="af" id="af" hidden><i class="sq"></i><i class="ev"><b></b><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></i></div>
   <header class="top">
     <button class="ib" id="torch" aria-label="Flash"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg></button>
@@ -332,7 +345,8 @@ input[type=range]{width:100%;accent-color:var(--y);height:30px}
         <svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="37" fill="none" stroke="#fff" stroke-width="4"/><circle id="ring" cx="40" cy="40" r="37" fill="none" stroke="#FFD60A" stroke-width="4" stroke-linecap="round" stroke-dasharray="232.5" stroke-dashoffset="232.5"/></svg>
         <i class="core"></i>
       </button>
-      <button class="ib flip" id="flip" aria-label="Switch camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16M3 21v-5h5"/></svg></button>
+      <div class="r3"><button class="scanb" id="scanBtn" aria-label="Scan scene"><svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 2 2.2 5.8L20 10l-5.8 2.2L12 18l-2.2-5.8L4 10l5.8-2.2zM19 15l1 2.6 2.6 1-2.6 1L19 22l-1-2.4-2.6-1 2.6-1z"/></svg></button>
+      <button class="ib flip" id="flip" aria-label="Switch camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16M3 21v-5h5"/></svg></button></div>
     </div>
   </footer>
 </section>
@@ -411,12 +425,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 // ---------- settings (remembered on this device) ----------
-const DEF = {spot:true, style:'auto', guide:true, grid:false, level:true, aim:true, boxes:true, burst:true, autoCap:false, delay:1.5, autoEnh:true, haptic:true};
+const DEF = {spot:true, style:'auto', guide:true, grid:true, level:true, aim:true, boxes:true, burst:true, autoCap:false, delay:1.5, autoEnh:true, haptic:true};
 let S = {...DEF};
 try { S = {...DEF, ...JSON.parse(localStorage.getItem('lumen.s') || '{}')}; } catch {}
 if (!S.v2) { S.style = 'auto'; S.v2 = 1; }
 if (!S.v3) { S.grid = false; S.aim = true; S.v3 = 1; }
 if (!S.v4) { S.boxes = true; S.v4 = 1; }
+if (!S.v5) { S.grid = true; S.v5 = 1; }
 const saveS = () => { try { localStorage.setItem('lumen.s', JSON.stringify(S)); } catch {} };
 
 const MODES = [['video','VIDEO'],['auto','PHOTO'],['portrait','PORTRAIT'],['group','GROUP'],['landscape','LANDSCAPE'],['night','NIGHT'],['action','ACTION'],['food','FOOD']];
@@ -567,11 +582,19 @@ async function selectLens(kind) {
   lensId = l.id; haptic(); lastLensSwitch = performance.now();
   try { await startCamera(); } catch (e) { toast('Could not switch lens'); }
 }
+const pan = {x: 0, y: 0};
+function coverDims() { const W = ov.clientWidth || innerWidth, H = ov.clientHeight || innerHeight, a = v.videoWidth / v.videoHeight || .75; let w = W, h = W / a; if (h < H) { h = H; w = H * a; } return {W, H, w, h}; }
+function clampPan() {
+  if (caps.zoom || facing === 'user' || zoom <= 1.001) { pan.x = pan.y = 0; return; }
+  const {W, H, w, h} = coverDims(), lx = Math.max(0, .5 - W / w / 2 / zoom), ly = Math.max(0, .5 - H / h / 2 / zoom);
+  pan.x = clamp(pan.x, -lx, lx); pan.y = clamp(pan.y, -ly, ly);
+}
 function setZoom(z) {
-  const max = caps.zoom ? caps.zoom.max : 5, min = caps.zoom ? Math.max(1, caps.zoom.min) : 1;
+  const max = caps.zoom ? caps.zoom.max : 10, min = caps.zoom ? Math.max(1, caps.zoom.min) : 1;
   zoom = clamp(z, min, Math.min(max, 10));
+  clampPan();
   if (caps.zoom) { track.applyConstraints({advanced: [{zoom}]}).catch(() => {}); v.style.transform = facing === 'user' ? 'scaleX(-1)' : ''; }
-  else v.style.transform = `scale(${zoom})${facing === 'user' ? ' scaleX(-1)' : ''}`;
+  else { const {w, h} = coverDims(); v.style.transform = `scale(${zoom}) translate(${(-pan.x * w).toFixed(1)}px,${(-pan.y * h).toFixed(1)}px)${facing === 'user' ? ' scaleX(-1)' : ''}`; }
   renderLenses();
 }
 let torchOn = false;
@@ -586,7 +609,7 @@ $('#flip').onclick = async () => {
   facing = facing === 'environment' ? 'user' : 'environment'; lensId = null; haptic();
   try { await startCamera(); } catch { toast('Could not switch camera'); }
 };
-$('#lenses').onclick = async e => { const b = e.target.closest('.lens'); if (!b) return; const z = zoomStops()[+b.dataset.i]; if (!z) return; userZoomAt = performance.now(); haptic(); if (z.kind !== curLens() && lenses.length) await selectLens(z.kind); setZoom(z.z); };
+$('#lenses').onclick = async e => { const b = e.target.closest('.lens'); if (!b) return; if (FR.st !== 'idle') { FR.st = 'idle'; $('#fbox').hidden = true; pan.x = pan.y = 0; scanBtnUI(); frMsg(''); } const z = zoomStops()[+b.dataset.i]; if (!z) return; userZoomAt = performance.now(); haptic(); if (z.kind !== curLens() && lenses.length) await selectLens(z.kind); setZoom(z.z); };
 
 // pinch to zoom
 let pinch = null;
@@ -602,7 +625,7 @@ const AF = $('#af');
 function unmap(sx, sy) {
   const W = ov.clientWidth, H = ov.clientHeight, a = v.videoWidth / v.videoHeight || .75;
   let w = W, h = W / a; if (h < H) { h = H; w = H * a; }
-  const z = caps.zoom ? 1 : zoom; return {x: (sx - W / 2) / (w * z) + .5, y: (sy - H / 2) / (h * z) + .5};
+  const z = caps.zoom ? 1 : zoom; return {x: (sx - W / 2) / (w * z) + .5 + (caps.zoom ? 0 : pan.x), y: (sy - H / 2) / (h * z) + .5 + (caps.zoom ? 0 : pan.y)};
 }
 function setEV(ev) {
   evVal = clamp(ev, -2, 2); const ec = caps.exposureCompensation;
@@ -871,7 +894,7 @@ function analyze() {
   if (adv?.lens && adv.lens !== curLens()) { if (sugPend?.lens !== adv.lens) { sugPend = adv; sugSince = now; } else if (now - sugSince > 1300) sug = adv; }
   else { sugPend = null; sug = null; }
   if (now - ideaAt > 8000 || !idea) { const n = makeIdea(st, faces, scene); if (n?.[0] !== idea?.[0]) { idea = n; ideaAt = now; } }
-  autopilot(st, faces, primary, scene, now);
+  if (FR.st === 'lock') frFollow(); else autopilot(st, faces, primary, scene, now);
   if (director(st, faces, comp, scene)) shoot();
   renderHUD(debounce(S.guide ? comp.tips[0] : null, now));
 }
@@ -1005,6 +1028,94 @@ async function frameIt2() {
   step();
 }
 
+// ---------- SCAN & FRAME: tap ✦, size the yellow frame, let go — it zooms and keeps the subject centred ----------
+const FR = {st: 'idle', box: null, at: 0, msg: '', msgAt: 0, tickOk: false};
+function frMsg(m) { FR.msg = m; FR.msgAt = performance.now(); lastHud = ''; }
+function scanBtnUI() {
+  const b = $('#scanBtn'); b.classList.toggle('busy', FR.st === 'scan'); b.classList.toggle('x', FR.st === 'size' || FR.st === 'lock');
+  b.innerHTML = FR.st === 'size' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>'
+    : FR.st === 'lock' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.3-5.7M4 4v5h5"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 2 2.2 5.8L20 10l-5.8 2.2L12 18l-2.2-5.8L4 10l5.8-2.2zM19 15l1 2.6 2.6 1-2.6 1L19 22l-1-2.4-2.6-1 2.6-1z"/></svg>';
+  b.setAttribute('aria-label', FR.st === 'size' ? 'Cancel' : FR.st === 'lock' ? 'Reset framing' : 'Scan scene');
+}
+function placeBox() {
+  const f = $('#fbox'), b = FR.box; f.style.left = b.x + 'px'; f.style.top = b.y + 'px'; f.style.width = b.w + 'px'; f.style.height = b.h + 'px';
+}
+function frReset(keepMsg) {
+  cancelAnimationFrame(zoomAnim); FR.st = 'idle'; FR.box = null; $('#fbox').hidden = true; $('#fbox').classList.remove('locked');
+  pan.x = pan.y = 0; setZoom(curLens() === 'wide' ? 1 : zoom); if (!keepMsg) frMsg(''); scanBtnUI();
+}
+async function frScan() {
+  if (rec || mode === 'video') return;
+  if (FR.st !== 'idle') frReset(true);
+  if (zoom > 1.01) { pan.x = pan.y = 0; setZoom(1); }
+  FR.st = 'scan'; FR.at = performance.now(); scanBtnUI(); frMsg('Scanning the scene…'); haptic();
+  await sleep(750);
+  if (FR.st !== 'scan') return;
+  const {W, H} = coverDims(), P = mapper(), asp = W / H;
+  const t = SPOT.cur || A.primary;
+  let cx = W / 2, cy = H / 2, bh = H * .5;
+  if (t) {
+    const bx = t.box, [x0, y0] = P(bx.x, bx.y), [x1, y1] = P(bx.x + bx.w, bx.y + bx.h);
+    cx = (x0 + x1) / 2; cy = (y0 + y1) / 2;
+    const fill = SPOT.cur?.rec?.fill || .5;
+    bh = Math.max(y1 - y0, (x1 - x0) / asp * .85) / fill;
+  }
+  bh = clamp(bh, 90, H * .92); const bw = bh * asp;
+  const maxH = H - 250 - 70; if (bh > maxH) bh = maxH; const bw2 = bh * asp;
+  FR.box = {x: clamp(cx - bw2 / 2, 8, W - bw2 - 8), y: clamp(cy - bh / 2, 70, H - 250 - bh), w: bw2, h: bh};
+  FR.st = 'size'; scanBtnUI(); placeBox(); $('#fbox').hidden = false; $('#fbox').classList.remove('locked');
+  frMsg(t ? `${t.label || 'Subject'} found · size the frame, let go to lock` : 'Size the frame. It locks when you let go.');
+  if (S.haptic && navigator.vibrate) navigator.vibrate([6, 40, 10]);
+}
+$('#scanBtn').onclick = () => { if (FR.st === 'size') frReset(); else frScan(); };
+// drag the corner to resize (around the centre), drag inside to move; letting go locks it
+{
+  let drag = null;
+  const fb = $('#fbox');
+  fb.addEventListener('pointerdown', e => {
+    if (FR.st !== 'size') return; e.stopPropagation(); fb.setPointerCapture(e.pointerId);
+    drag = {mode: e.target.id === 'fh' ? 'size' : 'move', x: e.clientX, y: e.clientY, b: {...FR.box}};
+  });
+  fb.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const {W, H} = coverDims(), asp = W / H, b = drag.b, dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (drag.mode === 'size') {
+      const cx = b.x + b.w / 2, cy = b.y + b.h / 2, nh = clamp(b.h + Math.max(dy, dx / asp) * 2, 70, H * .95), nw = nh * asp;
+      FR.box = {x: cx - nw / 2, y: cy - nh / 2, w: nw, h: nh};
+    } else FR.box = {...b, x: clamp(b.x + dx, -b.w * .3, W - b.w * .7), y: clamp(b.y + dy, 0, H - b.h * .5)};
+    placeBox();
+  });
+  const up = () => { if (!drag) return; drag = null; frLock(); };
+  fb.addEventListener('pointerup', up); fb.addEventListener('pointercancel', up);
+}
+async function frLock() {
+  if (FR.st !== 'size' || !FR.box) return;
+  const {H} = coverDims(), b = FR.box;
+  FR.st = 'lock'; scanBtnUI(); $('#fbox').classList.add('locked'); haptic();
+  frMsg('Centered — framing up…'); userZoomAt = performance.now();
+  const c = unmap(b.x + b.w / 2, b.y + b.h / 2), tf = clamp(curFactor() * H / b.h, lenses.some(l => l.kind === 'uw') ? .5 : 1, 10);
+  let kind = 'wide', z = tf;
+  if (tf >= TELE * .95 && lenses.some(l => l.kind === 'tele')) { kind = 'tele'; z = tf / TELE; }
+  else if (tf < .95 && lenses.some(l => l.kind === 'uw')) { kind = 'uw'; z = tf / .5; }
+  if (kind !== curLens() && lenses.length) { await selectLens(kind); }
+  const z0 = zoom, p0 = {...pan}, pt = caps.zoom ? {x: 0, y: 0} : {x: c.x - .5, y: c.y - .5}, t0 = performance.now(); cancelAnimationFrame(zoomAnim);
+  const step = () => {
+    if (FR.st !== 'lock') return;
+    const t = Math.min(1, (performance.now() - t0) / 700), e = 1 - (1 - t) ** 3;
+    pan.x = p0.x + (pt.x - p0.x) * e; pan.y = p0.y + (pt.y - p0.y) * e; setZoom(z0 + (Math.max(1, z) - z0) * e); userZoomAt = performance.now();
+    if (t < 1) zoomAnim = requestAnimationFrame(step); else { $('#fbox').hidden = true; setTimeout(() => { if (FR.msg.startsWith('Centered')) frMsg(''); }, 1400); }
+  };
+  step();
+}
+// keeps the locked subject centred by sliding the digital crop (where the camera's own zoom isn't used)
+function frFollow() {
+  if (FR.st !== 'lock' || caps.zoom || zoom < 1.05 || performance.now() - FR.msgAt < 750) return;
+  const p = SPOT.cur?.box || A.primary?.box; if (!p) return;
+  const cx = p.x + p.w / 2 - .5, cy = p.y + p.h / 2 - .5;
+  pan.x += (cx - pan.x) * .08; pan.y += (cy - pan.y) * .08; setZoom(zoom);
+}
+
 // ---------- HUD ----------
 let lastHud = '';
 function sceneLine() {
@@ -1025,15 +1136,17 @@ $('#ideaX').onclick = () => { if (idea) dismissed.add(idea[0]); idea = null; las
 function renderHUD(g) {
   let text = '', icon = null;
   if (capturing && A.night) text = 'Hold still';
-  else if (!rec && S.guide && g && g.id !== 'ready') { text = g.text; icon = g.icon; }
+  else if (FR.msg && FR.st !== 'idle') text = FR.msg;
+  else if (FR.st === 'idle' && !rec && !A.primary && performance.now() - (FR.hintAt ||= performance.now()) < 6000 && mode !== 'video') text = 'Tap ✦ to scan a new scene';
+  else if (!rec && S.guide && g && g.id !== 'ready' && FR.st === 'idle') { text = g.text; icon = g.icon; }
   else if (!rec && AP.on) text = apText();
   const sc = sceneLine(), ck = AP.on && !rec ? STEPS.map(x => D.done.has(x) ? 1 : 0).join('') : '';
   const now1 = performance.now(), sp = SPOT.cur, pf = sp ? proFrame(mapper(), ov.clientWidth, ov.clientHeight) : null, pfz = pf ? Math.round(pf.target * 10) / 10 : 0;
-  const key = [text, icon, sc.t, sc.tags, sc.trk, sug?.lens, AP.on, idea?.[0], ck, !!rec, sp?.label, sp?.cat, sp ? Math.round(sp.conf * 20) : '', pfz, S.style, sp && now1 - SPOT.lockAt > 5000].join('|');
+  const key = [text, icon, sc.t, sc.tags, sc.trk, sug?.lens, AP.on, idea?.[0], ck, !!rec, sp?.label, sp?.cat, sp ? Math.round(sp.conf * 20) : '', pfz, S.style, sp && now1 - SPOT.lockAt > 5000, FR.st].join('|');
   if (key !== lastHud) {
     lastHud = key;
     $('#scene').hidden = !A.stats || rec; $('#sceneT').textContent = sc.t; $('#sceneTags').innerHTML = sc.tags; $('#scene').classList.toggle('trk', sc.trk);
-    const showSpot = !!sp && S.spot && !rec;
+    const showSpot = !!sp && S.spot && !rec && FR.st === 'idle';
     $('#spot').hidden = !showSpot;
     if (showSpot) {
       $('#spot').classList.toggle('mini', now1 - SPOT.lockAt > 5000);
@@ -1045,10 +1158,10 @@ function renderHUD(g) {
       $('#spotLook').disabled = using; $('#spotLook').style.setProperty('--sw', SW[lk] || SW.natural);
       $('#spotLook').querySelector('span').textContent = using ? `${styleName(lk)} on` : `Try ${styleName(lk)}`;
     }
-    const showSug = sug && !AP.on && !rec && S.guide && !showSpot;
+    const showSug = sug && !AP.on && !rec && S.guide && !showSpot && FR.st === 'idle';
     $('#sug').hidden = !showSug;
     if (showSug) $('#sugT').innerHTML = `<b>${fmtZ(sug.lens === 'uw' ? .5 : sug.lens === 'tele' ? TELE : 1)}×</b> ${esc(sug.text)}`;
-    $('#idea').hidden = !idea || !S.guide || rec || AP.on || !!showSug || showSpot; if (idea) $('#ideaT').textContent = idea[1];
+    $('#idea').hidden = !idea || !S.guide || rec || AP.on || !!showSug || showSpot || FR.st !== 'idle'; if (idea) $('#ideaT').textContent = idea[1];
     $('#checks').hidden = !ck;
     if (ck) { const nx = STEPS.find(x => !D.done.has(x)); $('#checks').innerHTML = STEPS.map(x => `<span class="ck${D.done.has(x) ? ' d' : ''}${x === nx ? ' now' : ''}"><i></i>${x === 'Framing' ? 'Frame' : x}</span>`).join(''); }
     const h = $('#hint'); h.classList.toggle('on', !!text);
@@ -1156,8 +1269,8 @@ let lkT; $('#lkrow').addEventListener('scroll', () => { clearTimeout(lkT); lkT =
 function mapper() {
   const W = ov.clientWidth, H = ov.clientHeight, a = v.videoWidth / v.videoHeight || .75;
   let w = W, h = W / a; if (h < H) { h = H; w = H * a; }
-  const z = caps.zoom ? 1 : zoom;
-  return (x, y) => [W / 2 + (x - .5) * w * z, H / 2 + (y - .5) * h * z];
+  const z = caps.zoom ? 1 : zoom, px = caps.zoom ? 0 : pan.x, py = caps.zoom ? 0 : pan.y;
+  return (x, y) => [W / 2 + (x - .5 - px) * w * z, H / 2 + (y - .5 - py) * h * z];
 }
 const sm = (k, b) => { const p = smooth.get(k); const n = p ? {x: p.x + (b.x - p.x) * .45, y: p.y + (b.y - p.y) * .45, w: p.w + (b.w - p.w) * .45, h: p.h + (b.h - p.h) * .45} : b; smooth.set(k, n); return n; };
 const AIM = {t: null, c: null, vis: 0, r: 26, k: 0, p: 0, lock: false, lockAt: 0, hv: 0, hy: null, ht: .5, hok: false};
@@ -1196,7 +1309,7 @@ function draw() {
   if (S.spot && !rec) {
     const sp = SPOT.cur, ease = t => 1 - (1 - t) ** 3;
     og.font = '700 9.5px -apple-system,system-ui';
-    for (const o of SPOT.cands) {
+    for (const o of FR.st === 'idle' ? SPOT.cands : []) {
       if (sp && iou(o.box, sp.box) > .2) continue;
       const [x, y] = P(o.box.x + o.box.w / 2, o.box.y + o.box.h / 2);
       og.globalAlpha = .75; og.strokeStyle = '#fff'; og.lineWidth = 1.2;
@@ -1223,7 +1336,7 @@ function draw() {
       og.fillText(txt, x0 + 16, ly + 12.5); og.shadowBlur = 5;
       // pro frame preview: what the shot looks like at the recommended zoom
       const pf = proFrame(P, W, H);
-      if (pf && t >= 1 && Math.abs(pf.target - curFactor()) / curFactor() > .15 && pf.m > 1) {
+      if (pf && t >= 1 && FR.st === 'idle' && Math.abs(pf.target - curFactor()) / curFactor() > .15 && pf.m > 1) {
         og.globalAlpha = .9; og.strokeStyle = 'rgba(255,255,255,.85)'; og.lineWidth = 1.2; og.setLineDash([4, 5]);
         og.beginPath(); og.roundRect(pf.x, pf.y, pf.w, pf.h, 6); og.stroke(); og.setLineDash([]);
         const tag = `${fmtZ(pf.target)}× FRAME`; og.fillStyle = 'rgba(0,0,0,.5)'; const tw2 = og.measureText(tag).width + 12;
@@ -1233,7 +1346,19 @@ function draw() {
     }
   }
   // aim assist: ring = where the subject should sit, dot = your subject. Chevrons show which way to move; the arc fills as you get closer.
-  if (S.aim) {
+  if (S.aim && FR.st !== 'idle') {
+    // framing line: level line through the subject, centre tick turns green when it's centred and level
+    const p = SPOT.cur?.box || A.primary?.box, [sx, sy] = p ? P(p.x + p.w / 2, p.y + p.h / 2) : [W / 2, H / 2];
+    const roll = M.ok && !M.flat ? M.roll : 0, ok = Math.abs(sx - W / 2) < W * .04 && Math.abs(roll) < 1.2;
+    if (ok && !FR.tickOk && FR.st === 'lock') haptic(); FR.tickOk = ok;
+    if (FR.st === 'lock') {
+      og.save(); og.translate(W / 2, sy); og.rotate(-roll * Math.PI / 180);
+      og.strokeStyle = '#FFD60A'; og.lineWidth = 1.6; og.beginPath(); og.moveTo(-W * .27, 0); og.lineTo(W * .27, 0); og.stroke();
+      og.strokeStyle = ok ? '#30D158' : '#FFD60A'; og.lineWidth = 2.4; og.beginPath(); og.moveTo(sx - W / 2, -9); og.lineTo(sx - W / 2, 9); og.stroke();
+      og.restore();
+    }
+  }
+  if (S.aim && FR.st === 'idle') {
     const c = A.comp, on = !!(c.target && c.center && A.primary && !rec);
     const lerp = (a, b, k) => a ? {x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k} : {...b};
     if (on) { AIM.t = lerp(AIM.t, c.target, .16); AIM.c = lerp(AIM.c, c.center, .3); }
@@ -1316,7 +1441,8 @@ function grab(maxSide = 4032) {
   const c = document.createElement('canvas'); c.width = Math.round(sw * s); c.height = Math.round(sh * s);
   const g = c.getContext('2d');
   if (facing === 'user') { g.translate(c.width, 0); g.scale(-1, 1); }
-  g.drawImage(v, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, c.width, c.height);
+  const ox = clamp((vw - sw) / 2 + (caps.zoom ? 0 : pan.x * vw), 0, vw - sw), oy = clamp((vh - sh) / 2 + (caps.zoom ? 0 : pan.y * vh), 0, vh - sh);
+  g.drawImage(v, ox, oy, sw, sh, 0, 0, c.width, c.height);
   return c;
 }
 async function nightStack(n = 6) {
@@ -2180,6 +2306,7 @@ $('#setBody').addEventListener('click', e => { const b = e.target.closest('#setS
 $('#modes').innerHTML = MODES.map(([k, n]) => `<button class="mode${k === mode ? ' cur' : ''}" data-m="${k}" role="tab" aria-selected="${k === mode}">${n}</button>`).join('');
 function setMode(m) {
   if (rec || m === mode) return;
+  if (FR.st !== 'idle') frReset();
   mode = m; haptic();
   $('#modes').querySelectorAll('.mode').forEach(b => { const on = b.dataset.m === m; b.classList.toggle('cur', on); b.setAttribute('aria-selected', on); if (on) centerMode(b, true); });
   $('#shutter').classList.toggle('video', m === 'video'); $('#shutter').setAttribute('aria-label', m === 'video' ? 'Record video' : 'Take photo');
