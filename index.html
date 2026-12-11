@@ -979,6 +979,34 @@ const SPOT_REC = {
 const COCO_MIN = .68;  // detector confidence needed before we say anything
 const catOf = label => (SPOT_CATS.find(([, re]) => re.test(label.toLowerCase())) || ['thing'])[0];
 const nice = l => { l = l.split(',')[0].trim(); return l[0].toUpperCase() + l.slice(1); };
+// landmarks: big things the object detector can't box (bridges, castles, towers, mountains) — read from the whole scene
+const LAND = [[/suspension bridge|steel arch bridge|viaduct/, 'Bridge', 'building'], [/\bcastle\b/, 'Castle', 'building'], [/\bpalace\b/, 'Palace', 'building'],
+  [/\bchurch\b|bell cote|monastery/, 'Church', 'building'], [/\bmosque\b/, 'Mosque', 'building'], [/\bdome\b/, 'Dome', 'building'], [/\bstupa\b/, 'Temple', 'building'],
+  [/triumphal arch/, 'Arch', 'building'], [/obelisk|megalith/, 'Monument', 'building'], [/\bbeacon\b/, 'Lighthouse', 'building'], [/water tower/, 'Tower', 'building'],
+  [/planetarium|\blibrary\b|\bcinema\b|boathouse|greenhouse|\bbarn\b|tile roof|\bvault\b|\bpier\b|\bdock\b/, 'Building', 'building'], [/\bfountain\b/, 'Fountain', 'building'],
+  [/\balp\b|volcano|\bvalley\b|\bcliff\b|promontory|lakeside|seashore|geyser|sandbar/, 'View', 'landscape']];
+const landOf = l => { for (const [re, n, c] of LAND) if (re.test(l)) return {n, c}; return null; };
+const LANDS = {at: 0, votes: {}, cur: null};
+function classifyRect(t) {
+  try {
+    const vw = v.videoWidth, vh = v.videoHeight, c = mkC(224, 224);
+    c.getContext('2d').drawImage(v, t[0] * vw, t[1] * vh, t[2] * vw, t[3] * vh, 0, 0, 224, 224);
+    return clf.classify(c).classifications?.[0]?.categories || [];
+  } catch { return []; }
+}
+function landScan(now) {
+  if (!clf || facing === 'user' || now - LANDS.at < (LITE ? 2200 : 1400)) return;
+  LANDS.at = now;
+  const tiles = LITE ? [[0, 0, 1, 1], [.15, .1, .7, .8]] : [[0, 0, 1, 1], [.15, .1, .7, .8], [0, 0, .66, 1], [.34, 0, .66, 1], [0, 0, 1, .66]];
+  let best = null;
+  for (const t of tiles) for (const c of classifyRect(t)) { const L = landOf(c.categoryName); if (L && c.score >= .3 && (!best || c.score > best.conf)) best = {...L, conf: c.score, tile: t}; }
+  for (const k in LANDS.votes) LANDS.votes[k] = Math.max(0, LANDS.votes[k] - 1);
+  if (best) {
+    LANDS.votes[best.n] = (LANDS.votes[best.n] || 0) + 2;  // has to show up in 2+ scans in a row
+    if (LANDS.votes[best.n] >= 3) { const t = best.tile, m = .05; LANDS.cur = {...best, at: now, box: {x: t[0] + t[2] * m, y: t[1] + t[3] * m, w: t[2] * (1 - 2 * m), h: t[3] * (1 - 2 * m)}}; }
+  }
+  if (LANDS.cur && now - LANDS.cur.at > 4500) LANDS.cur = null;
+}
 let modeAt = performance.now();
 const SPOT = {salHits: 0, salPrev: null, cur: null, cands: [], lockAt: 0, lostAt: 0, rival: null, rivalAt: 0, clsAt: 0, tick: 0};
 const iou = (a, b) => { const x0 = Math.max(a.x, b.x), y0 = Math.max(a.y, b.y), x1 = Math.min(a.x + a.w, b.x + b.w), y1 = Math.min(a.y + a.h, b.y + b.h); const I = Math.max(0, x1 - x0) * Math.max(0, y1 - y0); return I / (a.w * a.h + b.w * b.h - I || 1); };
@@ -1036,12 +1064,17 @@ function spotter(faces, objs, mirror, now) {
   for (let i = c.length - 1; i >= 0; i--) if (c[i].kind === 'person' && c[i].box.w * c[i].box.h < .12) c.splice(i, 1);
   // user tapped something: that's the subject, nothing steals it
   if (SPOT.cur?.user) { SPOT.cands = c.filter(o => iou(o.box, SPOT.cur.box) < .2); return; }
-  // nothing named with confidence → lock on whatever looks good (lights, colour, detail), silently and only once it's stable
+  // nothing the detector knows → is it a landmark? (bridge, castle, tower, mountain…)
+  if (!c.some(o => o.kind !== 'person') && !faces.some(f => f.box.w > .1)) {
+    landScan(now);
+    const L = LANDS.cur; if (L) c.push({kind: L.n.toLowerCase(), cat: L.c, label: L.n, box: L.box, conf: L.conf, w: 1.35, named: true, land: true});
+  } else LANDS.cur = null;
+  // still nothing → lock on whatever really stands out (lights, colour, detail), silently and only once it's stable
   if (!c.some(o => o.kind !== 'person') && !faces.some(f => f.box.w > .1)) {
     if (SPOT.tick++ % 2 === 0) {
       const s2 = salient(mirror);
-      if (s2 && s2.score >= .4) { SPOT.salHits = SPOT.salPrev && iou(SPOT.salPrev, s2.box) > .35 ? (SPOT.salHits || 0) + 1 : 0; SPOT.salPrev = s2.box;
-        if (SPOT.salHits >= 2 || SPOT.cur?.sal) c.push({kind: 'thing', cat: 'thing', label: '', box: s2.box, conf: s2.score, w: SPOT_REC.thing.w * .9, sal: true}); }
+      if (s2 && s2.score >= .5) { SPOT.salHits = SPOT.salPrev && iou(SPOT.salPrev, s2.box) > .35 ? (SPOT.salHits || 0) + 1 : 0; SPOT.salPrev = s2.box;
+        if (SPOT.salHits >= 3 || SPOT.cur?.sal) c.push({kind: 'thing', cat: 'thing', label: '', box: s2.box, conf: s2.score, w: SPOT_REC.thing.w * .9, sal: true}); }
       else SPOT.salHits = 0;
     } else if (SPOT.cur?.sal) c.push({...SPOT.cur});
   }
@@ -1497,7 +1530,7 @@ function draw() {
       const b = sm('spot', sp.box), t = ease(Math.min(1, (now - SPOT.lockAt) / 420)), grow = 1 + (1 - t) * .7;
       let [x0, y0] = P(b.x, b.y), [x1, y1] = P(b.x + b.w, b.y + b.h);
       const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, hw = (x1 - x0) / 2 * grow + 4, hh = (y1 - y0) / 2 * grow + 4;
-      x0 = mx - hw; x1 = mx + hw; y0 = my - hh; y1 = my + hh;
+      x0 = Math.max(10, mx - hw); x1 = Math.min(W - 10, mx + hw); y0 = Math.max(110, my - hh); y1 = Math.min(H - 250, my + hh);  // big things (bridges) stay on screen
       const L = clamp(Math.min(hw, hh) * .35, 10, 30), Y = '#FFD60A';
       og.globalAlpha = .35 + .65 * t; og.strokeStyle = Y; og.lineWidth = 2; og.lineCap = 'round'; og.lineJoin = 'round'; og.beginPath();
       og.moveTo(x0, y0 + L); og.lineTo(x0, y0); og.lineTo(x0 + L, y0); og.moveTo(x1 - L, y0); og.lineTo(x1, y0); og.lineTo(x1, y0 + L);
