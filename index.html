@@ -206,6 +206,15 @@ input[type=range]{width:100%;accent-color:var(--y);height:30px}
 
 /* editor */
 .ed{background:#000}
+#review{z-index:22}
+.nav{position:absolute;top:50%;width:38px;height:38px;margin-top:-19px;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;font-size:22px;line-height:36px;text-align:center;z-index:3}
+.nav.p{left:8px}.nav.n{right:8px}
+.grid .u{position:absolute;left:6px;top:6px;width:9px;height:9px;border-radius:50%;background:var(--y);box-shadow:0 0 0 1.5px rgba(0,0,0,.5)}
+.gfil{display:flex;gap:8px;padding:2px 12px 10px;align-items:center}
+.gfil button{padding:7px 14px;border-radius:16px;background:#1c1c1e;font-size:14px;font-weight:600;color:#fff}
+.gfil button.on{background:#fff;color:#000}
+.gfil .sv{margin-left:auto;background:var(--y);color:#000}
+.thumb{position:relative}.thumb .ub{position:absolute;right:2px;top:2px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--y);color:#000;font-size:11px;font-weight:800;line-height:18px;text-align:center}
 .ed .bar{min-height:50px}
 .ed .bar h2{font-size:15px;color:rgba(255,255,255,.85)}
 .ed .stage{flex:1;height:auto;min-height:0;background:#000}
@@ -371,8 +380,8 @@ input[type=range]{width:100%;accent-color:var(--y);height:30px}
 
 <!-- REVIEW / EDITOR -->
 <section id="review" class="sheet ed" hidden>
-  <div class="bar"><button class="tbtn" id="revClose" aria-label="Done">Done</button><h2 id="revTitle">Photo</h2><button class="tbtn" id="revShare" aria-label="Share"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button></div>
-  <div class="stage" id="stage">
+  <div class="bar"><button class="tbtn" id="revClose" aria-label="Done">Done</button><h2 id="revTitle">Photo</h2><button class="tbtn" id="revLib" aria-label="All photos"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button><button class="tbtn" id="revShare" aria-label="Share"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button></div>
+  <div class="stage" id="stage"><button class="nav p" id="revPrev" aria-label="Newer">‹</button><button class="nav n" id="revNext" aria-label="Older">›</button>
     <canvas id="cvA" aria-label="Edited photo"></canvas>
     <img id="imgB" class="before" alt="Original photo">
     <video id="revVid" controls playsinline hidden></video>
@@ -423,6 +432,7 @@ input[type=range]{width:100%;accent-color:var(--y);height:30px}
 <!-- GALLERY -->
 <section id="gallery" class="sheet" hidden>
   <div class="bar"><button class="tbtn" id="galClose">Camera</button><h2>Library</h2><button class="tbtn" id="galAdd">Import</button></div>
+  <div class="gfil"><button id="gAll" class="on">All</button><button id="gNew">Not saved</button><button id="gSaveAll" class="sv" hidden>Save all</button></div>
   <div class="scroll"><div class="grid" id="grid"></div><div class="empty" id="galEmpty">No photos yet. Your shots land here — originals are always kept.</div></div>
 </section>
 
@@ -2269,7 +2279,7 @@ const urls = new Map();
 const url = b => { if (!urls.has(b)) urls.set(b, URL.createObjectURL(b)); return urls.get(b); };
 function setThumb(it) {
   const t = $('#thumb');
-  t.innerHTML = it ? (it.type === 'video' ? `<video src="${url(it.orig)}#t=0.1" muted playsinline></video>` : `<img src="${url(it.enh || it.orig)}" alt="">`) : '';
+  t.innerHTML = it ? (it.type === 'video' ? `<video src="${url(it.orig)}#t=0.1" muted playsinline></video>` : `<img src="${url(it.enh || it.orig)}" alt="">`) : ''; updBadge();
   t.style.transform = 'scale(1.15)'; setTimeout(() => t.style.transform = '', 180);
 }
 
@@ -2277,7 +2287,8 @@ function setThumb(it) {
 let cur = null, proxy = null, curLook = null, dirty = false, tab = 'style', adjKey = 'exposure', proxyStats = null, rq = 0;
 const metaOf = it => ({...(it.meta || {}), date: it.date, id: it.id});
 async function openReview(it) {
-  cur = it; dirty = false; $('#review').hidden = false;
+  cur = it; dirty = false; $('#review').hidden = false; $('#quickSave').hidden = true;
+  dbAll().then(all => { const list = galNew && !$('#gallery').hidden ? all.filter(x => !x.saved || x.id === it.id) : all, i = list.findIndex(x => x.id === it.id); $('#revPrev').hidden = i <= 0; $('#revNext').hidden = i < 0 || i >= list.length - 1; });
   const vid = it.type === 'video';
   $('#revTitle').textContent = vid ? 'Video' : new Date(it.date).toLocaleString([], {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'});
   $('#revVid').hidden = !vid; $('#cvA').hidden = $('#imgB').hidden = vid;
@@ -2469,10 +2480,16 @@ $('#altCard').onclick = async e => {
 let ssItem = null, qsItem = null, qsT = 0;
 const photoFile = it => new File([it.enh || it.orig], `Lumen-${it.id}.jpg`, {type: 'image/jpeg'});
 // Android app: save straight into the Gallery (Pictures/Lumen)
-async function androidSave(blob, name) {
+async function markSaved(it) { if (!it || it.saved) return; it.saved = true; try { await dbPut(it); } catch {} updBadge(); if (!$('#gallery').hidden) renderGallery(); }
+async function updBadge() {
+  const n = (await dbAll()).filter(x => !x.saved).length, t = $('#thumb'); let b = t.querySelector('.ub');
+  if (!n) { b?.remove(); return; } if (!b) { b = document.createElement('span'); b.className = 'ub'; t.appendChild(b); } b.textContent = n > 99 ? '99+' : n;
+}
+async function androidSave(blob, name, it, quiet) {
   const b64 = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(String(fr.result).split(',')[1]); fr.readAsDataURL(blob); });
   const ok = window.LumenAndroid.saveFile(b64, name, blob.type || 'image/jpeg');
-  toast(ok ? 'Saved to Gallery' : 'Couldn’t save'); haptic();
+  if (ok) await markSaved(it);
+  if (!quiet) { toast(ok ? 'Saved to Gallery' : 'Couldn’t save'); haptic(); }
 }
 window.lumenBack = () => {
   for (const id of ['saveSheet', 'review', 'gallery', 'settings']) { const el = document.getElementById(id); if (el && !el.hidden) { (id === 'review' ? $('#revClose') : id === 'gallery' ? $('#galClose') : null)?.click(); el.hidden = true; return true; } }
@@ -2480,9 +2497,9 @@ window.lumenBack = () => {
 };
 async function sharePhoto(it, sheetOnFail) {
   if (!it) return;
-  if (window.LumenAndroid) { $('#saveSheet').hidden = true; return androidSave(it.enh || it.orig, `Lumen-${it.id}.jpg`); }
+  if (window.LumenAndroid) { $('#saveSheet').hidden = true; return androidSave(it.enh || it.orig, `Lumen-${it.id}.jpg`, it); }
   const f = photoFile(it);
-  try { if (navigator.canShare?.({files: [f]})) { await navigator.share({files: [f]}); $('#saveSheet').hidden = true; return; } } catch (e) { if (e.name === 'AbortError') return; }
+  try { if (navigator.canShare?.({files: [f]})) { await navigator.share({files: [f]}); $('#saveSheet').hidden = true; markSaved(it); return; } } catch (e) { if (e.name === 'AbortError') return; }
   if (sheetOnFail && $('#saveSheet').hidden) openSaveSheet(it);
   else toast('Press and hold the photo → Save to Photos', 3500);
 }
@@ -2498,8 +2515,8 @@ async function saveCur() {
   const blob = cur.enh || cur.orig, vid = cur.type === 'video';
   const ext = vid ? (blob.type.includes('mp4') ? 'mp4' : 'webm') : 'jpg';
   const f = new File([blob], `Lumen-${cur.id}.${ext}`, {type: blob.type || (vid ? 'video/mp4' : 'image/jpeg')});
-  if (window.LumenAndroid) return androidSave(blob, f.name);
-  if (vid) { try { if (navigator.canShare?.({files: [f]})) { await navigator.share({files: [f]}); return; } } catch (e) { if (e.name === 'AbortError') return; } toast('Press and hold the video to save it', 3500); return; }
+  if (window.LumenAndroid) return androidSave(blob, f.name, cur);
+  if (vid) { try { if (navigator.canShare?.({files: [f]})) { await navigator.share({files: [f]}); markSaved(cur); return; } } catch (e) { if (e.name === 'AbortError') return; } toast('Press and hold the video to save it', 3500); return; }
   // iPhone only opens the save menu straight from a tap: if we had to render first, ask for one more tap
   if (wasDirty) openSaveSheet(cur); else sharePhoto(cur, true);
 }
@@ -2508,14 +2525,36 @@ $('#revDel').onclick = async () => { if (!cur) return; const id = cur.id; cur = 
 $('#revClose').onclick = async () => { await commit(); $('#review').hidden = true; $('#revVid').pause(); cur = null; proxy = null; if (!$('#gallery').hidden) renderGallery(); };
 
 // ---------- gallery ----------
+let galNew = false;
 async function renderGallery() {
-  const all = await dbAll();
-  $('#galEmpty').hidden = all.length > 0;
-  $('#grid').innerHTML = all.map(it => `<button data-id="${esc(it.id)}">${it.type === 'video' ? `<video src="${url(it.orig)}#t=0.1" muted playsinline></video><span class="k">▶ Video</span>` : `<img src="${url(it.enh || it.orig)}" alt="" loading="lazy">`}${it.score ? `<span class="s" style="background:${scoreCol(it.score.overall)}">${Math.round(it.score.overall * 100)}</span>` : ''}</button>`).join('');
+  const every = await dbAll(), uns = every.filter(x => !x.saved), all = galNew ? uns : every;
+  $('#gAll').classList.toggle('on', !galNew); $('#gNew').classList.toggle('on', galNew); $('#gNew').textContent = `Not saved${uns.length ? ' · ' + uns.length : ''}`;
+  $('#gSaveAll').hidden = !galNew || !uns.filter(x => x.type !== 'video').length;
+  $('#galEmpty').hidden = all.length > 0; $('#galEmpty').textContent = galNew ? 'Everything is saved to your Photos.' : 'No photos yet. Your shots land here — originals are always kept.';
+  $('#grid').innerHTML = all.map(it => `<button data-id="${esc(it.id)}">${it.type === 'video' ? `<video src="${url(it.orig)}#t=0.1" muted playsinline></video><span class="k">▶ Video</span>` : `<img src="${url(it.enh || it.orig)}" alt="" loading="lazy">`}${it.score ? `<span class="s" style="background:${scoreCol(it.score.overall)}">${Math.round(it.score.overall * 100)}</span>` : ''}${it.saved ? '' : '<i class="u"></i>'}</button>`).join('');
 }
+$('#gAll').onclick = () => { galNew = false; renderGallery(); };
+$('#gNew').onclick = () => { galNew = true; renderGallery(); };
+$('#gSaveAll').onclick = async () => {
+  const uns = (await dbAll()).filter(x => !x.saved && x.type !== 'video'); if (!uns.length) return;
+  if (window.LumenAndroid) { for (const it of uns) await androidSave(it.enh || it.orig, `Lumen-${it.id}.jpg`, it, true); toast(`Saved ${uns.length} to Gallery`); renderGallery(); return; }
+  const files = uns.map(photoFile);
+  try { if (navigator.canShare?.({files})) { await navigator.share({files}); for (const it of uns) await markSaved(it); renderGallery(); return; } } catch (e) { if (e.name === 'AbortError') return; }
+  toast('Open each photo and tap Save', 3000);
+};
 $('#grid').onclick = async e => { const b = e.target.closest('[data-id]'); if (!b) return; const it = (await dbAll()).find(x => x.id === b.dataset.id); if (it) openReview(it); };
 $('#thumb').onclick = async () => { const all = await dbAll(); if (!all.length) { openGallery(); return; } openReview(all[0]); };
-async function openGallery() { $('#gallery').hidden = false; renderGallery(); }
+async function openGallery() { $('#quickSave').hidden = true; $('#gallery').hidden = false; renderGallery(); }
+$('#revLib').onclick = async () => { await commit(); $('#review').hidden = true; $('#revVid').pause(); cur = null; openGallery(); };
+async function stepReview(d) {
+  if (!cur) return; await commit();
+  const all = galNew && !$('#gallery').hidden ? (await dbAll()).filter(x => !x.saved || x.id === cur.id) : await dbAll();
+  const i = all.findIndex(x => x.id === cur.id), n = all[i + d]; if (!n) { haptic(); return; }
+  $('#revVid').pause(); openReview(n);
+}
+$('#revPrev').onclick = e => { e.stopPropagation(); stepReview(-1); };
+$('#revNext').onclick = e => { e.stopPropagation(); stepReview(1); };
+['pointerdown', 'pointerup'].forEach(ev => { $('#revPrev').addEventListener(ev, e => e.stopPropagation()); $('#revNext').addEventListener(ev, e => e.stopPropagation()); });
 $('#galClose').onclick = () => $('#gallery').hidden = true;
 async function setThumbLatest() { const all = await dbAll(); setThumb(all[0] || null); }
 $('#thumb').addEventListener('contextmenu', e => { e.preventDefault(); openGallery(); });
